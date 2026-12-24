@@ -1,0 +1,21 @@
+# dependencies and build outputs
+node_modules/
+dist/
+unpkg/dist/
+unpackage/
+.hbuilderx/
+
+# local tooling and logs
+npm-install.log
+*.log
+.install.pid
+
+# secrets / local environment
+.env
+.env.*
+.idea/
+.vscode/
+
+# OS metadata
+.DS_Store
+Thumbs.db

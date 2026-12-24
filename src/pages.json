@@ -1,0 +1,94 @@
+{
+  "pages": [
+    {
+      "path": "pages/login/login",
+      "style": {
+        "navigationBarTitleText": "拾光校园｜登录"
+      }
+    },
+    {
+      "path": "pages/hall/hall",
+      "style": {
+        "navigationBarTitleText": "活动大厅｜拾光校园"
+      }
+    },
+    {
+      "path": "pages/activity/detail",
+      "style": {
+        "navigationBarTitleText": "活动详情｜拾光校园"
+      }
+    },
+    {
+      "path": "pages/signup/signup",
+      "style": {
+        "navigationBarTitleText": "活动报名｜拾光校园"
+      }
+    },
+    {
+      "path": "pages/favorites/favorites",
+      "style": {
+        "navigationBarTitleText": "我的收藏｜拾光校园"
+      }
+    },
+    {
+      "path": "pages/my/my",
+      "style": {
+        "navigationBarTitleText": "我的｜拾光校园"
+      }
+    },
+    {
+      "path": "pages/organizer/workbench/workbench",
+      "style": {
+        "navigationBarTitleText": "组织者工作台｜拾光校园"
+      }
+    },
+    {
+      "path": "pages/organizer/editor/editor",
+      "style": {
+        "navigationBarTitleText": "发布活动｜拾光校园"
+      }
+    },
+    {
+      "path": "pages/organizer/audit/audit",
+      "style": {
+        "navigationBarTitleText": "报名审核｜拾光校园"
+      }
+    },
+    {
+      "path": "pages/organizer/stats/stats",
+      "style": {
+        "navigationBarTitleText": "数据统计｜拾光校园"
+      }
+    },
+    {
+      "path": "pages/organizer/checkin/checkin",
+      "style": {
+        "navigationBarTitleText": "现场签到｜拾光校园"
+      }
+    },
+    {
+      "path": "pages/admin/review/review",
+      "style": {
+        "navigationBarTitleText": "活动审核｜拾光校园"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "拾光校园",
+    "backgroundColor": "#F5F7FB",
+    "backgroundColorTop": "#F5F7FB",
+    "backgroundColorBottom": "#F5F7FB",
+    "backgroundTextStyle": "dark",
+    "h5": {
+      "titleNView": false
+    }
+  },
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^sg-(.*)": "@/components/sg-$1.vue"
+    }
+  }
+}
