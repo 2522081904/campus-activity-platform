@@ -1,10 +1,10 @@
 # 拾光校园 · 独立 QA 验收报告
 
-- 测试角色：独立 QA（只测试与报告，不修改应用源码、package.json、dist 内手改代码；仅执行构建生成 dist，并写 .qa 与 docs/screenshots）
-- 项目目录：D:/Users/xt/Documents/deepseek-harness/default-workspace/campus-activity-platform
-- 最终验收时间：2026-12-24 09:37–09:41（Asia/Shanghai）；最终证据取自 09:37 重建后的不可变 H5 拷贝 .qa/artifacts/served-h5，09:40 完整 E2E 复跑
+- 测试性质：独立 QA 验收（只测试与报告，不修改应用源码、`package.json` 或构建产物中的代码；执行构建并归档证据）
+- 最终验收时间：2026-12-24 09:37–09:41（Asia/Shanghai）；最终证据取自 09:37 重建后的 H5 构建快照，09:40 对最终构建完成端到端回归复跑
 - 浏览器：本机 Microsoft Edge 159 / Playwright-core 1.66.1 / headless；未下载浏览器、未使用外网或 CDN
-- 被测版本说明：另一协作者在 09:30–09:33 对 audit.vue / my.vue / hall.vue / checkin.vue / review.vue / index.html 有并行修复。首轮中间构建曾见的“审核入口默认选错活动”“favicon 404”“我的页文案”已在最新源码中修复；以下最终结论全部基于修复后的重新构建与重跑，不把旧构建问题计为遗留缺陷。
+- 被测版本说明：最终结论全部基于最新源码重新构建与复跑；首轮中间构建曾见的“审核入口默认选错活动”“favicon 404”“我的页文案”已在最终源码中修复，不计为遗留缺陷。
+- 归档说明：原始日志、参考截图与探针脚本位于开发工作区 `.qa`，不随仓库提交，也不作为运行依赖。
 
 ## 1. 验收结论（最终构建）
 
@@ -21,18 +21,18 @@
 
 ## 2. 构建与单测证据
 
-执行方式：在工作目录用 D:/node.js/node.exe 调用 D:/node.js/node_modules/npm/bin/npm-cli.js，cwd=项目根目录，按约定设置 APPDATA / LOCALAPPDATA / USERPROFILE / HOME 与系统 PATH。
+执行方式：在项目根目录依次执行 `npm run test:store`、`npm run build:h5`、`npm run build:mp-weixin`；以下数据均取自最终构建与回归。
 
-| 命令 | 退出码 | 产物目录 | 文件数 | 总字节 | 约 KiB | 日志 |
-|---|---:|---|---:|---:|---:|---|
-| npm run test:store | 0 | — | — | — | — | .qa/artifacts/test-store.log |
-| npm run build:h5 | 0 | dist/build/h5 | 44 | 833985 | 814.44 | .qa/artifacts/build-h5.log |
-| npm run build:mp-weixin | 0 | dist/build/mp-weixin | 87 | 659721 | 644.26 | .qa/artifacts/build-mp-weixin.log |
+| 命令 | 退出码 | 产物目录 | 文件数 | 总字节 | 约 KiB |
+|---|---:|---|---:|---:|---:|
+| npm run test:store | 0 | — | — | — | — |
+| npm run build:h5 | 0 | dist/build/h5 | 44 | 833985 | 814.44 |
+| npm run build:mp-weixin | 0 | dist/build/mp-weixin | 87 | 659721 | 644.26 |
 
 - store：全部通过 63 项自检用例。覆盖种子 14 活动/7 分类、名额与状态机、三角色权限、报名/取消、活动草稿/提交/审核/驳回/发布/下线/删除、批量审核部分成功、签到/撤销、统计概览、重置、存储恢复。测试时间约 0.4s。
 - H5：编译器 5.39（vue3），真实 review.vue 已编译进产物（pages-admin-review-review*.js 与 review*.css 均存在）；index.html 保留内联 SVG favicon；无构建警告/错误。H5 约 9.1s。
 - 微信小程序：同一源码编译通过，生成 app.json / app.js / app.wxss、全部页面 js/wxml/wxss/json 及组件、vendor 等 87 个文件；约 7.8s。仅做编译产物验证，未在微信开发者工具真机/模拟器运行（见限制）。
-- 汇总：.qa/artifacts/build-summary.json。测试目录 cwd 与项目目录独立解析；测试用静态服务指向 .qa/artifacts/served-h5，避免并行构建替换 hash 资源造成假 404。
+- 汇总：构建产物计数与上表一致；端到端测试针对最终构建快照执行，避免并行构建替换 hash 资源造成假 404。
 
 ## 3. 端到端通过项（最终构建，47/47 PASS）
 
@@ -47,11 +47,11 @@
 - 点开“星火杯 · 校园歌手大赛决赛”→#/pages/activity/detail?id=act_singer_final；标题、时间 12月31日 周四 18:30–21:00、地点 星光剧场、主办方、报名进度“已报名 78 / 80 人”、剩余 2、“名额紧张”、活动介绍/亮点/须知均出现；底部主按钮“立即报名”。
 - 报名表单只读姓名/学号默认 林知夏 / 2026010218；可编辑默认 人工智能与计算机学院 / 软件工程2402 / 13800138000；出现“本活动报名需经组织者审核”提示。填写的可编辑输入共 3 个，与页面实现一致。
 - 负向校验：清空班级后提交被拦截，错误“请填写专业班级”，未产生成功页/记录；恢复班级但未勾选协议提交被拦截，显示“请先阅读并同意…”，未成功。填写班级=软件工程2403、备注=期待现场演出，愿做气氛组！，勾选协议后状态正确。
-- 提交后约 0.36s 生成报名并出现成功页，标题“报名已提交，等待组织者审核”，状态徽标待审核，显示报名人 林知夏 · 2026010218、联系电话与活动信息。本地存储（uni H5：{type:'data', data:{...}}）新增 registration：activityId=act_singer_final，userId=stu_001，status=pending，majorClass=软件工程2403，remark 与页面输入一致，checkinCode 为 6 位数字（最终轮 regId=reg_1798076357015）。
+- 提交后约 0.36s 生成报名并出现成功页，标题“报名已提交，等待组织者审核”，状态徽标待审核，显示报名人 林知夏 · 2026010218、联系电话与活动信息。本地存储（uni H5：{type:'data', data:{...}}）新增 registration：activityId=act_singer_final，userId=stu_001，status=pending，majorClass=软件工程2403，remark 与页面输入一致，checkinCode 为 6 位数字。
 - 点“查看我的报名”到“我的”：报名卡由 4 增至 5，第一条为新报名，状态待审核，提示等待组织者审核；头部/标题显示共 5 条记录。
 - 刷新页面后仍停留“我的”、currentUser=student 林知夏、新增报名 pending、备注/班级及 4 个收藏均保留。
 - 底部导航“我的收藏”正确路由，4 张收藏卡全部展示。
-- 截图：login.png、hall.png、detail.png、signup.png（成功页）、favorites.png、my-student.png；另有 .qa/screens/signup-form.png 记录表单填写态。
+- 截图：login.png、hall.png、detail.png、signup.png（成功页）、favorites.png、my-student.png；另有开发工作区参考截图记录表单填写态。
 
 ### C 组织者端（C1–C18 + C10b，19/19）
 - C1 学生在“我的”点“退出 / 切换演示账号”，确认 uni-modal 标题退出登录；退出后 currentUser=null，回到登录页（登录为首页，hash 归一为 #/，role-card 可见）。数据与收藏保留。
@@ -73,7 +73,7 @@
 - C16 切“已签到”名单后仅林知夏卡，状态已签到，含“撤销签到”按钮。
 - C17 点“撤销签到”弹确认（撤销后恢复已通过/待签到），确认后 store status=approved、checkedIn=false、checkedInAt 清除；统计回 0 / 74 / 0%，tabs 待签到 74 / 已签到 0；切回待签到可见林知夏恢复“待签到 / 核销签到”。
 - C18 “我的”组织者视图：顾言/组织者、统计 9 我的活动 / 4 待审核报名 / 23% 平均签到率；快捷入口组织者工作台、发布活动、报名审核（4 条待审核）、数据统计、现场签到；退出入口可用。截图 my-organizer.png。
-- 截图：workbench.png、audit.png、editor.png、stats.png、checkin.png、my-organizer.png；参考 .qa/screens/audit-after.png、workbench-after-editor.png、checkin-after-undo.png。
+- 截图：workbench.png、audit.png、editor.png、stats.png、checkin.png、my-organizer.png；另有开发工作区参考截图 audit-after.png、workbench-after-editor.png、checkin-after-undo.png。
 
 ### D 管理员与跨角色闭环（D1–D8，8/8）
 - D1 管理员周老师登录到 #/pages/admin/review/review（初始真实审核台，非占位）。此时待审核 2 项：种子 act_career_talk“从校园到职场：产品经理成长分享会”与新提交“QA 冬夜读书会”。2 张 .review-card，各含驳回/通过；tabs 待审核 2 / 已处理 12 / 全部活动 15；顶部 hero、统计 2×2（待审核/已通过待发布/已驳回/已发布）、活动时间地点容量/审核方式/截止、查看详情均渲染，无 NaN/undefined。
@@ -94,7 +94,7 @@
   - desktop：全部 scrollWidth=1440，app-shell 宽集合 [460]px；每个页面 x=490、水平居中；不存在底部导航横跨 1440 全屏。
   - 底部导航：学生/组织者页面桌面宽 432px、x=504（居中，小于 460）；移动宽 362px、x=14。管理员页桌面宽 224px、x=608；移动宽 224px、x=83，均居中。固定在视口底部的测量 y=824（desktop）/768（mobile）。
 - E4 最终构建全流程浏览器诊断：console.error=0，pageerror=0，requestfailed=0；最终 e2e-progress.json diags=[]。最终版内联 SVG favicon 生效，无 /favicon.ico 请求失败；动态 chunk 全部加载成功。
-- 截图证据：checkin.png 为最终签到成功后状态；.qa/screens/guest-ended-detail.png 为游客已结束活动详情参考；其余桌面参考见第 5 节。
+- 截图证据：checkin.png 为最终签到成功后状态；开发工作区参考截图 guest-ended-detail.png 为游客已结束活动详情参考；其余桌面参考见第 5 节。
 
 ## 4. 失败项 / 缺陷清单（最终构建）
 
@@ -122,7 +122,7 @@
 | my-admin.png | 390×977 | 123685 | 周老师我的、院系审核台/统计 | PASS |
 
 - 存在性校验 14/14，PNG 解码宽高读取 14/14，SHA-256 去重 14/14。字节数为实际文件大小；宽高取自 PNG IHDR。
-- 桌面参考（.qa/screens/desktop-*.png，均 1440×900）：desktop-login.png、desktop-hall.png、desktop-favorites.png、desktop-workbench.png、desktop-audit.png、desktop-editor.png、desktop-stats.png、desktop-checkin.png、desktop-my-organizer.png、desktop-review.png、desktop-my-admin.png。移动参考还包括 signup-form.png、audit-after.png、review-after-reject.png、review-after-approve.png、workbench-after-editor.png、workbench-after-publish.png、hall-final-search-empty.png、guest-hall.png、guest-ended-detail.png、checkin-after-undo.png。.qa/screens 内另有开发探针阶段旧文件（explore-*/probe-*），不属于交付引用。
+- 开发工作区 `.qa/screens` 另保留桌面与过程参考截图（不随仓库提交）：desktop-*.png 覆盖 login、hall、favorites、workbench、audit、editor、stats、checkin、my-organizer、review、my-admin 等 1440×900 桌面态；移动过程参考包含 signup-form、audit-after、review-after-reject、review-after-approve、workbench-after-editor、workbench-after-publish、hall-final-search-empty、guest-hall、guest-ended-detail、checkin-after-undo。目录内另有开发探针阶段旧文件（explore-*、probe-*），不属于交付引用。
 
 ## 6. 次要问题与建议（非阻断）
 
@@ -130,7 +130,7 @@
 - 严重度：P2（UX/文案一致性建议，不影响数据，不阻断报名/审核主流程）。
 - 复现步骤：登录页退出/清空登录态→以游客“先随便逛逛”进大厅→搜索“民谣”（最终版命中 2 条，选择已结束的「冬日回声」校园民谣音乐会）→打开详情，卡片徽标“已结束”，页面底部操作栏显示“登录后报名”且可点击；点击跳转到登录页（/#/，3 张角色卡）。参考 .qa/screens/guest-ended-detail.png。
 - 实际：详情主按钮“登录后报名”（.bar-main，无 is-disabled）；store currentUser=null。期望：对已结束活动显示不可点击的“活动已结束”，或至少明确提示已结束而非引导报名。
-- 代码定位：src/pages/activity/detail.vue:444，primary computed 在判断活动是否结束/截止前先执行 if (!user.value) return { text: '登录后报名', enabled: true, action: 'login' };；后续按 info.isEnded 等的禁用分支只对已登录学生执行。主按钮渲染与点击在 detail.vue:526 附近 handlePrimary。
+- 代码定位：`src/pages/activity/detail.vue:444`，`primary` computed 在判断活动是否结束/截止前先执行 `if (!user.value) return { text: '登录后报名', enabled: true, action: 'login' };`；后续按 `info.isEnded` 等的禁用分支只对已登录学生执行。
 - 建议：将已结束/已截止的禁用状态判断置于游客 CTA 之前，或对游客 ended 状态改文案并禁用。该问题不是自动断言 FAIL（最终 E2 记录实际行为并确认可回登录），建议有余量再优化。
 
 ### 过程观察（不列为缺陷）
@@ -148,14 +148,12 @@
 5. 管理员实际验证了驳回必填原因（空原因拦截）与确认、通过确认、待审核清空、组织者同步与上架闭环；未在 UI 中批量审核活动（该功能不存在）、未逐一点击编辑重提驳回后的新活动（仅验证工作台可见已驳回与可编辑/重新提交按钮）。
 6. 学生端实际验证了需审核活动报名→pending；无需审核自动通过报名、已取消历史/已有报名重复提交、免费名额≥等由 store 自检覆盖；林知夏对民谣音乐会已有 checked_in，因此未用其验证 ended 报名拦截，仅满额 raw signup 被 UI 阻断；游客已结束详情观察见 P2-01。
 7. 桌面参考以 1440×900 Chromium 视口测量与截屏；视觉检查依赖真实 DOM 文案、盒模型测量、PNG 非空唯一性，不覆盖主观像素级设计验收、不同 DPI/缩放或浏览器字体差异。
-8. 测试期间另一协作者并行改动源码/重建；最终质量结论只对应 09:37 本报告重建快照 .qa/artifacts/served-h5 及对应 dist。若交付后源码再变，应重新跑 .qa/e2e.mjs 与构建。
+8. 最终质量结论只对应本报告所述的最终构建快照；若交付后源码再变，应重新执行构建与回归验证。
 
-## 8. 复现与产物索引
+## 8. 复现与证据索引
 
-- 静态服务脚本：.qa/serve.mjs（仅绑定 127.0.0.1:4180；测试结束已终止本次启动的进程）
-- E2E：.qa/e2e.mjs（工作目录执行 D:/node.js/node.exe .qa/e2e.mjs；需先用 serve.mjs 在 4180 提供快照或 dist/build/h5）
-- 原始执行日志：.qa/artifacts/e2e-run.log；结构化结果/状态/截图/布局：.qa/artifacts/e2e-progress.json
-- 构建日志：.qa/artifacts/build-h5.log、build-mp-weixin.log、test-store.log；汇总 .qa/artifacts/build-summary.json
-- 构建产物：campus-activity-platform/dist/build/h5（44 文件，833985 字节）、dist/build/mp-weixin（87 文件，659721 字节）
-- 交付截图：campus-activity-platform/docs/screenshots/*.png；参考截图与探针：.qa/screens、.qa/probe*.mjs
-- 清理：本次启动的 headless Edge 均由脚本 finally 中 browser.close() 关闭；静态服务 PID 记录于 .qa/artifacts/serve.pid，验证完成后关闭。未修改应用 src、package.json 或锁文件。
+- 仓库内可复现：在项目根目录执行 `npm run test:store`、`npm run build:h5`、`npm run build:mp-weixin`，预期结果见第 2 节。
+- 端到端自动化：使用开发工作区 `.qa/` 中的 Playwright-core 无头 Edge 脚本（需本机安装 Microsoft Edge），针对 `dist/build/h5` 或最终构建快照运行；该目录不属于仓库运行依赖。
+- 原始执行日志、结构化结果与参考截图：保存在开发工作区 `.qa/artifacts`、`.qa/screens`、`.qa/final-check`，供验收追溯。
+- 交付截图：`docs/screenshots/*.png`（14 张）；截图校验见第 5 节。
+- 测试未修改应用 `src/`、`package.json` 或锁文件；测试进程在验证结束后关闭。

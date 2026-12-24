@@ -41,9 +41,7 @@
 
 ## 🌐 在线体验与界面预览
 
-> **在线体验**：[https://2522081904.github.io/campus-activity-platform/](https://2522081904.github.io/campus-activity-platform/)（由 GitHub Actions 自动构建并部署到 GitHub Pages；首次推送后需等待 Actions 部署完成，若暂时 404 请稍候刷新。）
-
-<!-- 在线演示地址：如部署 GitHub Pages 或其他在线地址，请在此处补充真实链接 -->
+> **在线体验**：[https://2522081904.github.io/campus-activity-platform/](https://2522081904.github.io/campus-activity-platform/)（已部署到 GitHub Pages 静态站点；如果暂时返回 404，请稍候刷新。）
 
 ### 📸 界面预览
 
@@ -64,7 +62,7 @@
 | <img src="docs/screenshots/editor.png" width="150" alt="发布活动" /> | <img src="docs/screenshots/audit.png" width="150" alt="报名审核" /> | <img src="docs/screenshots/stats.png" width="150" alt="数据统计" /> | <img src="docs/screenshots/checkin.png" width="150" alt="现场签到" /> | <img src="docs/screenshots/review.png" width="150" alt="活动审核" /> |
 | 草稿 → 提交审核 | 单条 / 批量通过或驳回 | 报名、签到率看板 | 6 位签到码核验 | 院系把关与驳回原因 |
 
-> 截图由 H5 构建产物在无头 Edge 中真实渲染生成，更多页面截图持续更新于 `docs/screenshots/`。
+> 截图共 14 张，由 Playwright 驱动无头 Edge 对最终 H5 构建产物真实渲染生成，存放于 `docs/screenshots/`。
 
 ## ✨ 功能特性
 
@@ -168,7 +166,7 @@ stateDiagram-v2
 | 构建工具 | Vite 5.2.8 + `@dcloudio/vite-plugin-uni` | 开发热更新、生产构建；别名 `@` 指向 `src` |
 | 样式方案 | 原生 CSS + CSS 变量设计令牌 | 无 UI 组件库、无 Sass/Less、无外部字体、图标库与图片依赖 |
 | 本地持久化 | uni storage（`setStorageSync` / `getStorageSync`） | 键名 `shiguang-campus-v1`；H5 落在浏览器本地存储，小程序落在微信本地存储 |
-| 自检与 QA | Node.js 断言脚本 + 无头 Edge（CDP） | `npm run test:store` mock 本地存储直接运行 store；H5 构建后可用无头 Edge 做真实渲染与交互验证 |
+| 自检与 QA | Node.js 断言脚本 + Playwright-core（无头 Edge） | `npm run test:store` mock 本地存储直接运行 store；最终 H5 构建通过无头 Edge 端到端回归 47/47 检查点 |
 
 ### 架构与数据流
 
@@ -223,7 +221,9 @@ campus-activity-platform/
 ├─ docs/
 │  ├─ FRONTEND_CONTRACT.md     # 前端开发契约
 │  ├─ USER_GUIDE.md            # 用户操作指南
-│  └─ screenshots/             # 界面截图
+│  ├─ TEST_REPORT.md           # 测试报告摘要
+│  ├─ QA_REPORT.md             # 独立 QA 验收报告
+│  └─ screenshots/             # 14 张真实 H5 界面截图
 └─ dist/                       # 构建产物（由 npm run build:* 生成）
 ~~~
 
@@ -231,7 +231,7 @@ campus-activity-platform/
 
 ### 环境要求
 
-- **Node.js ≥ 18**（推荐使用 LTS 版本；本项目已在 Node.js 22 与 Node.js 26 下测试通过），npm 随 Node 一同安装即可。
+- **Node.js ≥ 18**（推荐使用 LTS 版本），npm 随 Node 一同安装即可。
 - 无需全局安装 uni-app CLI，所有依赖由项目本地安装；Windows / macOS / Linux 命令一致。
 - 仅体验 H5 时只需现代浏览器；调试微信小程序需另装[微信开发者工具](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)。
 
@@ -326,17 +326,19 @@ Node.js 直接执行 `scripts/store.selftest.mjs`，mock `uni` 本地存储，�
 
 ## ✅ 测试与验证
 
-| 验证项 | 方式 | 状态 |
+| 验证项 | 方式 | 结果 |
 | --- | --- | :---: |
-| Store 业务逻辑 | `npm run test:store`：Node.js 直接运行，63 项断言 | ✅ 通过 |
-| H5 生产构建 | `npm run build:h5` → `dist/build/h5` | ✅ 通过 |
-| 微信小程序生产构建 | `npm run build:mp-weixin` → `dist/build/mp-weixin`，可导入微信开发者工具运行 | ✅ 通过 |
-| H5 端到端自动化回归 | playwright-core 驱动无头 Edge 对最终 H5 构建执行 47 项检查（A登录2 + B学生14 + C组织者19 + D管理员闭环8 + E质量4）：**47 / 47 通过**，console.error / pageerror / requestfailed 均为 **0** | ✅ 通过 |
+| Store 业务逻辑 | `npm run test:store`：Node.js 直接运行，63 项断言 | ✅ 63/63 通过 |
+| H5 生产构建 | `npm run build:h5` → `dist/build/h5`（44 个文件，833,985 字节） | ✅ 通过 |
+| 微信小程序生产构建 | `npm run build:mp-weixin` → `dist/build/mp-weixin`（87 个文件，659,721 字节）；仅验证编译产物 | ✅ 通过 |
+| H5 端到端回归 | Playwright-core 驱动无头 Edge 对最终 H5 构建执行 47 个检查点（A 登录 2 + B 学生 14 + C 组织者 19 + D 管理员闭环 8 + E 质量 4） | ✅ 47/47 通过，0 console 错误 / 页面错误 / 请求失败 |
 | 全流程演示路线 | 按上方 5 分钟路线在 H5 或微信小程序端手工复现 | 🧪 可复现 |
 
+> 说明：项目为本地持久化前端演示，非真实后端 / 生产系统。自动化回归脚本与详细 QA 报告位于开发工作区 `.qa`，不随仓库提交，也不作为运行依赖；仓库内已归档摘要与验收结果，见 [测试报告](docs/TEST_REPORT.md) 与 [QA 验收报告](docs/QA_REPORT.md)。
+
 - **逻辑层**：自检脚本直接 import `src/store/app.js`、`src/data/seed.js` 与工具函数，mock `uni` 存储，不依赖浏览器环境；同时断言种子数值（如 14 个活动、歌手决赛 78/80、读书会已满、挑战杯已截止未开始等），防止规则回归。
-- **构建层**：H5 与微信小程序两套产物均由 uni-app 官方 CLI 构建；H5 产物为相对路径 + hash 路由，小程序产物使用 `touristappid` 供开发者工具导入。
-- 端到端回归结果与覆盖范围见 [docs/TEST_REPORT.md](docs/TEST_REPORT.md) 与 [docs/QA_REPORT.md](docs/QA_REPORT.md)。
+- **构建层**：H5 与微信小程序两套产物均由 uni-app 官方 CLI 构建；H5 产物为相对路径 + hash 路由，小程序产物使用 `touristappid` 供开发者工具导入。微信小程序端仅完成生产构建验证，未在微信开发者工具或真机中运行。
+- **界面层**：使用 Playwright-core 驱动无头 Edge 做真实渲染与交互回归，最终 47/47 检查点全部通过，`console.error`、`pageerror`、`requestfailed` 均为 0。覆盖登录与退出切换角色、学生大厅搜索 / 分类 / 收藏 / 详情 / 报名 / 我的、组织者工作台 / 报名审核 / 编辑发布 / 签到 / 统计、管理员审核通过 / 驳回与组织者上架、空结果 / 满额拦截 / 已结束活动 / 不存在活动等边界页面，以及 390×844 移动与 1440×900 桌面视口无横向溢出。最终 14 张截图由该流程基于最终 H5 构建生成，全部存放于 `docs/screenshots/` 且互不重复。
 
 ## 🧭 已知边界与后续规划
 
@@ -356,7 +358,7 @@ Node.js 直接执行 `scripts/store.selftest.mjs`，mock `uni` 本地存储，�
 - 🧱 **接入真实后端**：Node.js + Express 提供 REST API；MySQL 持久化用户、活动、报名与审核记录；Redis 用于缓存、会话与验证码；JWT + 角色权限校验；前端保持页面不变，将 store action 替换为接口调用。
 - 📱 **完善微信生态**：替换真实 AppID，接入微信登录与手机号绑定、订阅消息（审核结果、活动变更与签到提醒）、真实图片上传与对象存储。
 - 🎯 **现场体验升级**：接入真实扫码 / 二维码签到与现场大屏，通过 WebSocket 或 3 秒级轮询实时刷新签到人数与签到率。
-- 🚀 **部署与质量**：为 H5 配置在线演示地址（如 GitHub Pages），补全端到端自动化回归与多端兼容性测试。
+- 🚀 **多端兼容性**：在现有无头 Edge 自动化回归基础上，补充 Firefox / Safari、微信开发者工具与真机运行验证，并持续扩展真实设备覆盖。
 
 ## 📚 文档与致谢
 
@@ -366,9 +368,10 @@ Node.js 直接执行 `scripts/store.selftest.mjs`，mock `uni` 本地存储，�
 | --- | --- |
 | [README.md](README.md) | 项目总览、核心规则、技术架构、运行与演示指南 |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | 三角色操作步骤、演示路径、账号切换、重置数据与常见问题 |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试范围、结果摘要、核心业务闭环与测试限制 |
+| [docs/QA_REPORT.md](docs/QA_REPORT.md) | 独立 QA 验收报告：端到端 47/47 检查点、截图校验与已知观察 |
 | [docs/FRONTEND_CONTRACT.md](docs/FRONTEND_CONTRACT.md) | 前端开发契约：数据 Schema、Pinia Store actions、共享组件、工具函数与设计令牌 |
-| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试与构建验证报告 |
-| [docs/screenshots/](docs/screenshots/) | H5 界面截图（登录、个人中心与核心业务页面） |
+| [docs/screenshots/](docs/screenshots/) | 14 张真实 H5 界面截图（登录、个人中心与核心业务页面） |
 
 ### 致谢
 
