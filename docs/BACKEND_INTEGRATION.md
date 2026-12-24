@@ -116,7 +116,7 @@ Pinia store · src/store/app.js（dataMode: 'local' | 'api'）
 | 前端 H5 端到端回归（历史） | Playwright-core 无头 Edge；**接入真实后端前的最终构建，本地 / 离线回退模式** | ✅ 47/47 检查点通过，0 console / pageerror / requestfailed（详见 [QA_REPORT.md](QA_REPORT.md)） |
 | 真实后端联调 QA | H5 静态预览 4178 + 后端 3000；Edge 159 headless 390×844，真实浏览器联调 | ✅ **10/10 检查点 PASS，0 FAIL**（见 [BACKEND_QA_REPORT.md](BACKEND_QA_REPORT.md)） |
 
-后端 28/28 覆盖认证 / 角色、活动全生命周期、报名名额 / 并发 / 驳回 / 签到 / 撤销 / 收藏 / 统计 / 重置 / 403 等；联调 QA 的 9 项覆盖自动探测与登录、学生 UI 报名写回 SQLite、组织者审核写回、管理员驳回写回与断网回退，但不等于全部页面在 API 模式下的逐项 UI 回归。两套用例不混算。详细范围与限制见 [TEST_REPORT.md](TEST_REPORT.md) 与 [BACKEND_QA_REPORT.md](BACKEND_QA_REPORT.md)。
+后端 28/28 覆盖认证 / 角色、活动全生命周期、报名名额 / 并发 / 驳回 / 签到 / 撤销 / 收藏 / 统计 / 重置 / 403 等；联调 QA 的 10 项覆盖自动探测与登录、学生 UI 报名写回 SQLite、组织者审核写回、管理员审核（通过 / 驳回）写回、组织者工作台同步与断网回退，但不等于全部页面在 API 模式下的逐项 UI 回归。两套用例不混算。详细范围与限制见 [TEST_REPORT.md](TEST_REPORT.md) 与 [BACKEND_QA_REPORT.md](BACKEND_QA_REPORT.md)。
 
 ## 8. 从 SQLite 到 MySQL 8 的生产迁移路径
 
@@ -139,4 +139,4 @@ Pinia store · src/store/app.js（dataMode: 'local' | 'api'）
 - **网络面**：默认 `CORS_ORIGIN=*` 仅适合本地演示，生产配置白名单并启用 HTTPS；小程序开发期请求 `http://127.0.0.1:3000` 需在微信开发者工具勾选“不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书”，线上必须 HTTPS 且在微信公众平台配置合法 request 域名。
 - **未接入能力**：无 Redis / 缓存 / 消息队列、无文件上传 / 对象存储（封面是渐变 / emoji 配置，不是图片文件）、无微信登录 / 订阅消息 / 短信 / 邮件 / 支付、无真实摄像头扫码（签到为 6 位码核验 + 名单人工核验）、无真实注册 / 找回密码；接口未分页，无多进程房间 / 推送 / WebSocket；高并发生产需迁移 MySQL 连接池并做压测。
 - **静态在线站**：GitHub Pages 无后端，前端自动进入本地 fallback，数据仅存当前浏览器；完整前后端需在本机按第 2 节启动或自部署后端后再访问。
-- **测试边界**：后端 28/28 是 API 层真实 HTTP + 临时 SQLite 自动化；应用联调 QA 为 9 项关键链路检查；两者均不是全页面 / 全设备 / 压力基准。微信小程序仅验证过生产构建，未在开发者工具 / 真机实际运行；MySQL 迁移路径未实测；Windows 以外平台未实测。
+- **测试边界**：后端 28/28 是 API 层真实 HTTP + 临时 SQLite 自动化；应用联调 QA 为 10/10 项关键链路检查；两者均不是全页面 / 全设备 / 压力基准。微信小程序仅验证过生产构建，未在开发者工具 / 真机实际运行；MySQL 迁移路径未实测；Windows 以外平台未实测。

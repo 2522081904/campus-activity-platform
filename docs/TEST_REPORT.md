@@ -9,19 +9,19 @@
 
 | 验证域 | 方式 | 通过 / 总数 | 结果与诊断 |
 | --- | --- | ---: | --- |
-| Store 业务逻辑 | `npm run test:store` | 63 / 63 | ✅ exit 0，stderr 为空 |
+| Store 业务逻辑（本地 fallback 模式） | `npm run test:store` | 63 / 63 | ✅ exit 0，stderr 为空 |
 | 后端 API 自动化 | `npm run test:server` / `cd server && npm test` | 28 / 28 | ✅ exit 0；`tests 28 / pass 28 / fail 0`，真实 HTTP + 临时 SQLite |
 | H5 生产构建 | `npm run build:h5` | 1 / 1 | ✅ exit 0，`DONE Build complete` |
 | 微信小程序生产构建 | `npm run build:mp-weixin` | 1 / 1 | ✅ exit 0，`DONE Build complete` |
-| H5 端到端回归 | Playwright-core 驱动无头 Edge | 47 / 47 | ✅ 0 FAIL；`console.error` / `pageerror` / `requestfailed` 均为 0 |
+| H5 端到端回归（历史：接入真实后端前的最终构建，本地 / 离线回退模式） | Playwright-core 驱动无头 Edge | 47 / 47 | ✅ 0 FAIL；`console.error` / `pageerror` / `requestfailed` 均为 0；不代表 API 模式页面逐项结果 |
 | 后端接入联调 QA | 真实后端 + 最新 H5 构建（4178），Edge 159 headless 390×844，详见 [BACKEND_QA_REPORT.md](BACKEND_QA_REPORT.md) | 10/10 | ✅ 全栈接入核心流程全部通过（0 FAIL）；学生 UI 报名、组织者审核、管理员驳回写回 SQLite，离线回退 PASS |
 | 交付截图校验 | 存在性、PNG 可解码、尺寸读取、SHA-256 去重 | 14 / 14 | ✅ 均为真实页面截图，14 张哈希互不相同 |
 
-**最终结论**：前端自动断言 PASS 47、FAIL 0；Store 自检 PASS 63、FAIL 0；后端 API 测试 PASS 28、FAIL 0；构建 PASS 2、FAIL 0；后端接入联调 QA PASS 9、FAIL 0。既有前端 QA 报告另记录 1 项非阻断 P2 体验观察，见第 5 节。后端接入联调结论详见 [BACKEND_QA_REPORT.md](BACKEND_QA_REPORT.md)，本报告不混算两套用例。
+**最终结论**：前端自动断言 PASS 47、FAIL 0；Store 自检 PASS 63、FAIL 0；后端 API 测试 PASS 28、FAIL 0；构建 PASS 2、FAIL 0；后端接入联调 QA PASS 10、FAIL 0。其中 H5 47/47 为接入真实后端前的历史本地 / 离线回退模式回归，真实后端联调 QA 单列为 10/10 检查点 PASS。既有前端 QA 报告另记录 1 项非阻断 P2 体验观察，见第 5 节。后端接入联调结论详见 [BACKEND_QA_REPORT.md](BACKEND_QA_REPORT.md)，本报告不混算两套用例。
 
 ## 2. 测试范围
 
-### 2.1 Store 自检（63 项）
+### 2.1 Store 自检（63 项，本地 fallback 模式）
 
 - 种子数据完整性：14 个活动、7 个分类、544 条报名，覆盖 6 种活动状态与多种名额状态。
 - 报名规则：表单校验、重复报名拦截、名额占用与释放、待审核占位、取消报名、时间状态机。
@@ -30,7 +30,9 @@
 - 统计口径：已通过含已签到、有效报名、签到率、名额占用率、平均签到率与总占用率。
 - 持久化与角色：登出保留数据、切换角色、重置演示数据、存储恢复、收藏仅学生可用、浏览量递增等。
 
-### 2.2 H5 端到端（47 / 47）
+### 2.2 H5 端到端（47 / 47，接入真实后端前的历史本地 / 离线回退模式回归）
+
+> 以下 47 / 47 为接入真实后端前最终 H5 构建在本地 / 离线回退模式下的历史回归结果，不代表 API 模式页面逐项回归；真实后端联调 QA 见第 1 节与 [BACKEND_QA_REPORT.md](BACKEND_QA_REPORT.md)。
 
 | 分组 | 检查点 | 结果 |
 | --- | ---: | --- |
@@ -40,7 +42,9 @@
 | D 管理员与跨角色闭环 | 8 / 8 | ✅ PASS |
 | E 质量与跨视口 | 4 / 4 | ✅ PASS |
 
-### 2.3 构建与截图
+### 2.3 构建与截图（接入真实后端前的前端历史最终构建）
+
+> 以下文件数 / 字节数与截图来自接入真实后端前的前端最终构建；接入后 H5 与微信小程序生产构建已重新验证成功，本报告不记录新构建的文件数 / 字节数。
 
 - H5：uni-app 编译器 5.39（vue3），`DONE Build complete.`，stderr 为空；产物含内联 SVG favicon，无 `/favicon.ico` 404。
 - 微信小程序：同一源码编译成功，生成 app.json / app.js / app.wxss、各页面 js / wxml / wxss / json 及组件、vendor 等 87 个文件；仅验证编译产物，未在微信开发者工具或真机运行。
@@ -53,6 +57,8 @@
 - 覆盖：health 信封；三角色演示登录与 bcryptjs 账号密码登录、统一 401、token 缺失/非法/过期、me/logout；bootstrap 按角色数据范围与去重；活动列表/搜索/权限、活动完整生命周期（草稿→提交→驳回→编辑→重提→通过→发布→下线）、提交校验与删除级联；学生报名（token 资料优先、手机号校验、待审核占位、满额/截止/重复拦截、取消释放与重报）；单条/批量审核（部分成功、越权逐条失败）；签到码核验/人工核销/重复拦截/撤销；统计口径与组织者/管理员概览；演示重置保留账号与开关、404/非法 JSON/CORS、bcrypt cost=10、6 位签到码唯一、外键、审计日志与 WAL。详细用例见 `server/tests/api.test.mjs` 与 [server/README.md](../server/README.md)。
 
 ## 3. 核心业务闭环结果摘要
+
+> 范围说明：3.1–3.4 为接入真实后端前的历史本地 / 离线回退模式回归结果；3.5 为后端接入后的全栈联调证据。
 
 ### 3.1 学生：发现、收藏、报名与持久化
 
