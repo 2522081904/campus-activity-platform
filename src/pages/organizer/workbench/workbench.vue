@@ -565,7 +565,7 @@ async function handlePublish(a) {
   if (!ok) return;
   busyId.value = a.id;
   try {
-    const res = store.publishActivity(a.id);
+    const res = await store.publishActivity(a.id);
     toast((res && res.message) || (res && res.ok ? '活动已发布' : '上架失败，请稍后重试'));
   } catch (err) {
     toast('上架失败，请稍后重试');
@@ -584,7 +584,7 @@ async function handleOffline(a) {
   if (!ok) return;
   busyId.value = a.id;
   try {
-    const res = store.offlineActivity(a.id);
+    const res = await store.offlineActivity(a.id);
     toast((res && res.message) || (res && res.ok ? '活动已下线' : '下架失败，请稍后重试'));
   } catch (err) {
     toast('下架失败，请稍后重试');
@@ -603,7 +603,7 @@ async function handleDelete(a) {
   if (!ok) return;
   busyId.value = a.id;
   try {
-    const res = store.deleteActivity(a.id);
+    const res = await store.deleteActivity(a.id);
     if (res && res.ok) {
       if (res.warning) {
         uni.showModal({ title: '活动已删除', content: res.message, showCancel: false, confirmText: '知道了', confirmColor: '#2F6BFF' });
@@ -631,7 +631,7 @@ async function handleSubmit(a) {
   if (!ok) return;
   busyId.value = a.id;
   try {
-    const res = store.submitActivity(a.id);
+    const res = await store.submitActivity(a.id);
     toast((res && res.message) || (res && res.ok ? '已提交审核' : '提交失败，请稍后重试'));
   } catch (err) {
     toast('提交失败，请稍后重试');

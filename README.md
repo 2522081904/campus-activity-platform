@@ -26,7 +26,7 @@
 - 🎪 **组织者**：从草稿到上架的全程活动管理，审核报名、现场核销、查看实时数据；
 - 🛡️ **院系管理员**：把关活动方案，审核通过或填写原因驳回，守住活动上架前的最后一关。
 
-项目以 **uni-app + Vue 3 + Vite + Pinia** 实现，是一套**可真实操作、本地持久化**的纯前端完整演示版：无需后端与数据库，`npm install` 后即可体验全部角色协作；所有业务规则集中在 Pinia store 与纯函数中，也为后续接入真实服务端预留了清晰的替换边界。
+项目采用 **uni-app + Vue 3 + Vite + Pinia 前端 + Express 4 REST 后端 + SQLite 真实文件持久化**的全栈实现：前端通过 `uni.request` 调用 `/api`，后端以 JWT 鉴权、bcryptjs 密码哈希与角色权限校验（RBAC）守护业务，活动、报名、收藏与审计记录落盘到 `server/data/campus.sqlite`。应用启动时自动探测后端：可用即进入 **API 模式**并拉取服务端快照，不可达时自动回退**本地种子模式**，因此在 GitHub Pages 纯静态托管下仍可零配置演示全部角色协作。
 
 ### ✨ 设计目标与亮点
 
@@ -35,19 +35,19 @@
 | 📱 移动优先 | 以 375px 为设计基准并兼容 320px+；H5 桌面端以居中 App-shell 呈现，手机与桌面都顺手 |
 | 💙 蓝白清爽视觉 | 主色 `#2F6BFF` 搭配蓝白渐变、圆角卡片与统一设计令牌，轻盈、克制、有校园气息 |
 | 🔁 跨端一致 | 一套代码构建 H5 与微信小程序；全部使用 `uni.*` API，不直接操作 DOM，纯 CSS 封面双端还原 |
-| 👥 完整角色闭环 | 学生、组织者、院系管理员三端围绕同一份实时数据协作，演示账号免密一键切换 |
-| 🧩 真实可交互 | 名额占用、重复报名校验、活动状态机、批量审核、签到核销、签到率统计全部真实生效，刷新页面数据仍在 |
-| 🧱 面向后端演进 | 页面只调用 store action；数据字段与业务规则为真实接口而设计，后续可平滑替换为 Node.js 后端 |
+| 👥 完整角色闭环 | 学生、组织者、院系管理员三端围绕同一份实时数据协作，演示账号支持一键角色入口与后端账号密码登录（演示凭据） |
+| 🧩 真实可交互 | 名额占用、重复报名校验、活动状态机、批量审核、签到核销、签到率统计全部真实生效；API 模式写入后端 SQLite，回退模式写入本地存储，刷新页面数据仍在 |
+| 🧱 全栈服务端 | Express 4 + Node 内置 `node:sqlite` 真实 SQL 文件库（WAL / 外键 / 事务）；JWT + bcryptjs + cors；REST 写操作后重新水合，前端页面与业务规则保持一致 |
 
 ## 🌐 在线体验与界面预览
 
-> **在线体验**：[https://2522081904.github.io/campus-activity-platform/](https://2522081904.github.io/campus-activity-platform/)（已部署到 GitHub Pages 静态站点；如果暂时返回 404，请稍候刷新。）
+> **在线体验**：[https://2522081904.github.io/campus-activity-platform/](https://2522081904.github.io/campus-activity-platform/)（已部署到 GitHub Pages 纯静态站点，**不含后端**；打开后自动回退本地种子模式，数据只保存在当前浏览器。如果暂时返回 404，请稍候刷新。）
 
 ### 📸 界面预览
 
 **登录与多角色个人中心**（`docs/screenshots/`）
 
-| 登录页 · 三角色免密入口 | 我的 · 学生 | 我的 · 组织者 | 我的 · 院系管理员 |
+| 登录页 · 三角色演示入口 | 我的 · 学生 | 我的 · 组织者 | 我的 · 院系管理员 |
 | :---: | :---: | :---: | :---: |
 | <img src="docs/screenshots/login.png" width="200" alt="拾光校园登录页" /> | <img src="docs/screenshots/my-student.png" width="200" alt="学生个人中心" /> | <img src="docs/screenshots/my-organizer.png" width="200" alt="组织者个人中心" /> | <img src="docs/screenshots/my-admin.png" width="200" alt="院系管理员个人中心" /> |
 | 品牌票根 + 三身份演示卡片 | 林知夏 · 我的报名与签到码 | 顾言 · 组织者快捷入口 | 周老师 · 院系审核台 |
@@ -94,10 +94,10 @@
 
 ### 🧰 通用能力
 
-- **演示角色一键登录**：学生 林知夏 / 组织者 顾言 / 院系管理员 周老师，点击登录页身份卡片即可免密进入各自首页；另设游客入口。
+- **演示角色一键登录（演示端点）**：学生 林知夏 / 组织者 顾言 / 院系管理员 周老师，点击登录页身份卡片调用演示登录端点进入各自首页，无需输入密码；另设游客入口。该端点与统一演示密码 `Campus@2026` 仅用于本地演示，生产必须关闭或替换。
 - **角色化导航**：登录后自动进入角色首页（学生 → 活动大厅、组织者 → 工作台、管理员 → 活动审核）；底部毛玻璃导航随角色变化（学生：大厅 / 收藏 / 我的；组织者：工作台 / 发布 / 数据 / 我的；管理员：活动审核 / 我的）。
-- **本地持久化**：每次变更写入 `uni.setStorageSync("shiguang-campus-v1", …)`，保存登录态、活动、报名与收藏；刷新页面或重新打开后自动恢复。
-- **重置演示数据**：在“我的”页一键重置，清空本机改动、按当前时间重新生成种子数据并退出登录，演示前一键还原初始状态。
+- **双模式持久化**：API 模式下经 REST 完成写操作并由后端写入 SQLite 文件，同时把快照缓存到 `uni.setStorageSync("shiguang-campus-v1", …)`，JWT 存于 `shiguang-campus-token`；后端不可达时回退本地种子模式，每次变更写入本机 storage，刷新或重新打开后自动恢复。
+- **重置演示数据**：在“我的”页一键重置；API 模式调用后端重置接口清空活动、报名、收藏并重灌种子（保留用户账号），本地回退模式清空本机改动并重建种子，均退出登录。
 - **友好反馈**：所有业务 action 失败均返回 `{ ok: false, message }` 而非抛出异常，页面通过 Toast / 弹窗给出可读的原因。
 
 ## 🔄 核心业务流程与规则
@@ -165,8 +165,11 @@ stateDiagram-v2
 | 状态管理 | Pinia 2.1.7（`defineStore("app")`） | 单一全局 store：登录态、活动、报名、收藏与全部业务 action |
 | 构建工具 | Vite 5.2.8 + `@dcloudio/vite-plugin-uni` | 开发热更新、生产构建；别名 `@` 指向 `src` |
 | 样式方案 | 原生 CSS + CSS 变量设计令牌 | 无 UI 组件库、无 Sass/Less、无外部字体、图标库与图片依赖 |
-| 本地持久化 | uni storage（`setStorageSync` / `getStorageSync`） | 键名 `shiguang-campus-v1`；H5 落在浏览器本地存储，小程序落在微信本地存储 |
-| 自检与 QA | Node.js 断言脚本 + Playwright-core（无头 Edge） | `npm run test:store` mock 本地存储直接运行 store；最终 H5 构建通过无头 Edge 端到端回归 47/47 检查点 |
+| 网络层 | `src/api/client.js`（`uni.request` 封装） | `API_BASE` 默认 `http://127.0.0.1:3000/api`，可被 `VITE_API_BASE` 覆盖；统一响应解包、超时与错误处理，token 自动附带 `Authorization: Bearer` |
+| 后端运行时 | Node.js ≥ 22.5 + Express 4 | 独立包位于 `server/`；REST API 前缀 `/api`，分层 routes → services → db；JWT（jsonwebtoken）+ bcryptjs + cors |
+| 数据持久化 | Node 内置 `node:sqlite`（DatabaseSync） | 真实 SQL 文件库，默认 `server/data/campus.sqlite`，WAL 模式、外键开启、事务与审计日志；首次空库自动播种 |
+| 回退持久化 | uni storage（`setStorageSync` / `getStorageSync`） | API 可达时缓存快照；后端不可达时进入本地种子模式，键名 `shiguang-campus-v1`，H5 落浏览器本地存储、小程序落微信本地存储 |
+| 自检与 QA | Node.js 断言脚本 + node:test + Playwright-core（无头 Edge） | `npm run test:store` 63 项、`npm run test:server` 28 项；既有 H5 构建通过无头 Edge 端到端回归 47/47；真实 API 模式浏览器验证见下文 |
 
 ### 架构与数据流
 
@@ -174,20 +177,32 @@ stateDiagram-v2
 pages/*.vue  （uni-app Vue 3 页面：登录、大厅、详情、报名、收藏、我的、工作台、编辑、审核、签到、统计）
         │  调用 action / 读取响应式 state、getters
         ▼
-Pinia store · src/store/app.js  （登录与角色、浏览收藏、报名与取消、活动状态机、报名审核、签到、统计）
-        ├──▶ utils/activityRules.js   纯函数：getRemaining / computeStats / computeOverview
-        ├──▶ data/seed.js             initSeed(now)：首次启动或重置时按当前时间动态生成种子数据
-        ├──▶ data/users.js            DEMO_USERS / ROLE_HOME / ROLE_META（三演示角色）
-        └──▶ uni storage              每次变更写入 shiguang-campus-v1，刷新 / 重启后恢复
+Pinia store · src/store/app.js  （登录与角色、浏览收藏、报名与取消、活动状态机、报名审核、签到、统计；dataMode: 'api' | 'local'）
+        │  init() 自动探测：GET /api/health（约 1.2s 超时）
+        ├──▶ API 可达 → dataMode='api'，GET /api/bootstrap 水合
+        │        │  写操作全部走 REST，成功后重新 syncFromServer()
+        │        ▼
+        │   src/api/client.js（uni.request 封装，token 存 shiguang-campus-token）
+        │        ▼
+        │   Express REST  /api  （cors → json → 路由 → 鉴权/RBAC → 统一错误）
+        │        ├──▶ routes/*       auth / system / activities / registrations / stats
+        │        ├──▶ services/*     归属校验、状态机、批量审核、事务与审计日志
+        │        └──▶ node:sqlite    server/data/campus.sqlite（WAL / 外键 / 事务）
+        │
+        └──▶ 后端不可达 → dataMode='local'，回退本地种子模式
+                 ├─▶ utils/activityRules.js   纯函数：getRemaining / computeStats / computeOverview
+                 ├─▶ data/seed.js             initSeed(now)：按当前时间动态生成种子数据
+                 ├─▶ data/users.js            DEMO_USERS / ROLE_HOME / ROLE_META（三演示角色）
+                 └─▶ uni storage              写入 shiguang-campus-v1，刷新 / 重启后恢复
 ~~~
 
-**单向数据流**：页面不直接改 store state，而是调用 action；action 完成校验与状态变更后统一持久化，Vue 的响应式系统再把变化推回页面。名额与统计由 `utils/activityRules.js` 的纯函数基于全部报名记录实时计算，因此“待审核占位”“驳回释放”“签到后签到率变化”会在各端即时联动。
+**单向数据流**：页面不直接改 store state，而是调用 action；API 模式下 action 调用 REST，写操作成功后再拉取 `/api/bootstrap` 重新水合，Vue 响应式系统把服务端快照推回页面；本地回退模式下 action 完成校验与状态变更后写入 storage。两种模式共用 `utils/activityRules.js` 的纯函数计算名额与统计，因此“待审核占位”“驳回释放”“签到后签到率变化”会在各端即时联动。
 
-### 为什么先做前端完整交互版？
+### 为什么保留 API 与本地回退双模式？
 
-1. **先验证产品闭环**：校园活动的真正难点在于状态与规则——待审核是否占名额、通过后为何还不能报名、签到率怎么算。先做完整可交互的前端，可以在没有后端依赖的情况下推演并验证整套流程与角色分工。
-2. **零门槛演示**：无需安装数据库或配置服务，克隆即可运行；种子数据按当前时间动态生成，随时可重置，适合课堂答辩、作品展示与快速验收。
-3. **为真实后端预留接缝**：Pinia store 就是“服务层”的抽象边界，页面只依赖 action 的输入输出；`Activity` / `Registration` 的字段设计贴近真实业务表。后续接入 Node.js / Express / MySQL 时，可保持页面与组件不变，将 action 内部替换为接口请求，并用真实鉴权与数据库约束替代本地校验。
+1. **真实服务端闭环**：`server/` 是独立可运行的 Express + SQLite 后端，JWT 鉴权、bcrypt 密码校验、角色/归属 RBAC、状态机、事务、外键与审计日志真实生效；前端页面无需感知数据来自 SQLite 还是本地种子。
+2. **零门槛静态演示**：GitHub Pages 只托管 H5 静态产物，不含后端；探测失败时前端自动回退本地种子模式，活动/报名/收藏保存在当前浏览器，仍可完整演示三角色协作。
+3. **边界透明**：默认运行数据库是 SQLite 文件库；`server/sql/schema.mysql.sql` 仅提供 MySQL 8 建表 DDL，本机 MySQL 57 停止，未对真实 MySQL 实例执行；Redis、文件上传、微信登录等仍未接入。联调细节与 API 契约见 [server/README.md](server/README.md)。
 
 ### 目录结构
 
@@ -198,6 +213,7 @@ campus-activity-platform/
 ├─ vite.config.js              # Vite + uni 插件、@ → src 别名
 ├─ src/
 │  ├─ main.js / App.vue        # 应用入口；onLaunch 初始化 store
+│  ├─ api/client.js            # uni.request 封装、API_BASE、token 存取
 │  ├─ manifest.json            # 应用配置（H5 hash 路由、mp-weixin touristappid）
 │  ├─ pages.json               # 12 个页面路由、全局样式
 │  ├─ store/app.js             # Pinia store：state、getters 与全部业务 actions
@@ -218,11 +234,19 @@ campus-activity-platform/
 ├─ scripts/
 │  ├─ store.selftest.mjs       # Store 逻辑自检（63 项断言）
 │  └─ ui-smoke.mjs             # 无头 Edge 冒烟脚本（可选）
+├─ server/                     # Express 4 REST 后端（独立 npm 包）
+│  ├─ README.md                # 后端启动、环境变量、API 表与数据模型
+│  ├─ .env.example             # 后端环境变量样例（PORT/HOST/JWT_SECRET/DB_FILE...）
+│  ├─ sql/schema.mysql.sql     # MySQL 8 建表 DDL（未在真实 MySQL 实跑）
+│  ├─ src/                     # index / app / config / db / auth / routes / services / utils
+│  ├─ tests/api.test.mjs       # node:test + 真实 HTTP + 临时 SQLite（28 项）
+│  └─ data/.gitkeep            # 运行期 SQLite 文件目录（campus.sqlite* 已忽略）
 ├─ docs/
 │  ├─ FRONTEND_CONTRACT.md     # 前端开发契约
-│  ├─ USER_GUIDE.md            # 用户操作指南
-│  ├─ TEST_REPORT.md           # 测试报告摘要
-│  ├─ QA_REPORT.md             # 独立 QA 验收报告
+│  ├─ USER_GUIDE.md            # 用户操作指南（含后端启动与双模式说明）
+│  ├─ TEST_REPORT.md           # 测试报告摘要（前端 + 后端）
+│  ├─ QA_REPORT.md             # 前端独立 QA 验收报告
+│  ├─ BACKEND_QA_REPORT.md     # 后端联调 QA 报告（9/9 检查点 PASS）
 │  └─ screenshots/             # 14 张真实 H5 界面截图
 └─ dist/                       # 构建产物（由 npm run build:* 生成）
 ~~~
@@ -231,28 +255,60 @@ campus-activity-platform/
 
 ### 环境要求
 
-- **Node.js ≥ 18**（推荐使用 LTS 版本），npm 随 Node 一同安装即可。
+- **Node.js ≥ 22.5**（`node:sqlite` 自 22.5 引入；推荐 22 LTS / 26，本机后端验证 **v26.13.0**），npm 随 Node 一同安装即可。
 - 无需全局安装 uni-app CLI，所有依赖由项目本地安装；Windows / macOS / Linux 命令一致。
 - 仅体验 H5 时只需现代浏览器；调试微信小程序需另装[微信开发者工具](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)。
+- 后端依赖全部为纯 JS（express@4 / cors / jsonwebtoken / bcryptjs），使用 Node 内置 SQLite，无需安装或启动 MySQL、Redis 等外部服务；首次空库自动建表并播种。
 
-### 1. 安装依赖并启动 H5
+### 1. 全栈本地联调（推荐）
+
+**终端 1：启动后端**（默认 `http://127.0.0.1:3000`，API 前缀 `/api`）
+
+~~~bash
+cd server
+npm install
+npm start
+~~~
+
+也可在根目录先执行 `npm install`，再用 `npm run dev:server`（等价于 `npm --prefix server start`，仍需先安装 server 依赖）。后端默认监听 `127.0.0.1:3000`，数据落盘到 `server/data/campus.sqlite`；启动后可用 `curl http://127.0.0.1:3000/api/health` 检查（返回 `db: "sqlite"`）。端口、JWT 密钥、数据库文件、CORS 等可在 `server/.env` 配置，样例见 `server/.env.example`。
+
+**终端 2：启动前端**（根目录）
 
 ~~~bash
 npm install
 npm run dev:h5
 ~~~
 
-打开终端打印的本地地址即可（Vite 默认端口为 **5173**；若端口被占用会自动递增，请以终端实际输出为准）。修改源码保存后页面热更新。
+打开终端打印的本地地址（Vite 默认端口 **5173**，被占用会自动递增，以实际输出为准）。页面初始化会自动 `GET /api/health`（约 1.2 秒超时），成功后切换到 `dataMode='api'` 并 `GET /api/bootstrap`；之后登录、收藏、报名、审核、签到、发布等写操作全部走 REST，成功后重新水合。也可 `npm run build:h5` 后用任意静态服务器托管 `dist/build/h5`（如 `npx serve dist/build/h5 -l 4178`，端口按需调整）。
 
-### 2. 构建 H5
+**API 地址配置**：`src/api/client.js` 的 `API_BASE` 默认是 `http://127.0.0.1:3000/api`。如需覆盖，在根目录新建 `.env.local`（已被 git 忽略）并填写：
+
+~~~bash
+VITE_API_BASE=http://127.0.0.1:3000/api
+~~~
+
+修改后需重启 Vite。可参考根目录 `.env.example`（含 `VITE_API_TIMEOUT` / `VITE_API_PROBE_TIMEOUT`；`SHIGUANG_LOCAL_MODE=1` 可强制离线本地演示）。
+
+**如果后端没有启动或不可达**：前端探测失败会自动回退 `dataMode='local'`，按本地种子运行并写入浏览器 storage，不会白屏；刷新或重启后端后可再次进入 API 模式。GitHub Pages 在线站同样只运行静态前端，无后端时自动回退本地模式。
+
+### 2. 仅启动前端 H5（本地回退演示 / 静态托管）
+
+~~~bash
+npm install
+npm run dev:h5
+~~~
+
+不启动后端时打开页面会自动使用本地种子模式，数据保存在当前浏览器。若后端已在 3000 端口运行，则会自动接入 API 模式（见上节）。修改源码保存后页面热更新。
+
+### 3. 构建 H5
 
 ~~~bash
 npm run build:h5
 ~~~
 
-产物输出到 `dist/build/h5`。H5 使用 hash 路由，资源配置为 `./` 相对路径，可直接部署到任意静态服务器或 GitHub Pages 子路径，无需额外修改 `base`。
+产物输出到 `dist/build/h5`。H5 使用 hash 路由，资源配置为 `./` 相对路径，可直接部署到任意静态服务器或 GitHub Pages 子路径，无需额外修改 `base`。纯静态托管（如 GitHub Pages）不含后端，访问时会自动回退本地模式。
 
-### 3. 微信小程序端
+### 4. 微信小程序端
 
 ~~~bash
 # 开发模式：监听源码变化并持续输出（产物 dist/dev/mp-weixin）
@@ -264,11 +320,12 @@ npm run build:mp-weixin
 1. 打开微信开发者工具，选择“导入项目”；
 2. 项目目录选择 `dist/dev/mp-weixin`（开发）或 `dist/build/mp-weixin`（生产）；
 3. AppID 使用测试号即可：`src/manifest.json` 已配置为 **`touristappid`**（仅用于本地演示与工具导入，正式发布需替换为真实 AppID 并在微信公众平台配置域名等）；
-4. 在模拟器中即可体验与 H5 一致的功能。
+4. 在开发者工具「详情 → 本地设置」勾选 **不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书**；否则开发态请求 `http://127.0.0.1:3000` 可能被合法域名校验拦截。联调本机后端时保持后端运行，未连接时仍会自动回退本地模式；真机联调需将后端 `HOST` 设为 `0.0.0.0` 并将 `VITE_API_BASE` 指向电脑的局域网地址。
+5. 在模拟器中即可体验与 H5 一致的功能。
 
 > 也可以使用 **HBuilderX** 导入项目目录，按提示安装对应插件后运行到浏览器或微信开发者工具。
 
-### 4. 运行 Store 自检
+### 5. 运行 Store 自检
 
 ~~~bash
 npm run test:store
@@ -278,19 +335,30 @@ Node.js 直接执行 `scripts/store.selftest.mjs`，mock `uni` 本地存储，�
 
 构建 H5 后还可以运行 `node scripts/ui-smoke.mjs`，用无头 Edge + CDP 对真实页面做冒烟并输出截图（需要本机安装 Microsoft Edge）。
 
+### 6. 运行后端测试
+
+~~~bash
+npm run test:server   # 等价于 npm --prefix server test；需先 cd server && npm install
+# 或：cd server && npm test
+~~~
+
+使用 Node 内置 `node:test` 启动真实 HTTP 服务并指向独立临时 SQLite 文件，不触碰 `server/data`；共 **28 项**全部通过（`tests 28 / pass 28 / fail 0`）。覆盖鉴权与 RBAC、种子与数据范围、活动全生命周期、报名/审核/签到/统计、重置、事务、外键、审计与 CORS。API 契约与测试明细见 [server/README.md](server/README.md)。
+
 ## 🎭 演示账号与 5 分钟演示路线
 
 ### 演示账号
 
-| 角色 | 演示账号 | 身份说明 | 登录后首页 |
-| --- | --- | --- | --- |
-| 🎓 学生 | **林知夏** | 人工智能与计算机学院 · 软件工程2402 | 活动大厅 |
-| 🎪 组织者 | **顾言** | 星火社团 · 校园文化活动中心 活动运营负责人 | 组织者工作台 |
-| 🛡️ 院系管理员 | **周老师** | 人工智能与计算机学院 · 院系管理员 | 活动审核 |
+| 角色 | 演示账号（account） | 演示密码 | 身份说明 | 登录后首页 |
+| --- | --- | --- | --- | --- |
+| 🎓 学生 | **2026010218**（林知夏，学号） | `Campus@2026` | 人工智能与计算机学院 · 软件工程2402 | 活动大厅 |
+| 🎪 组织者 | **guyan**（顾言） | `Campus@2026` | 星火社团 · 校园文化活动中心 活动运营负责人 | 组织者工作台 |
+| 🛡️ 院系管理员 | **zhoulaoshi**（周老师） | `Campus@2026` | 人工智能与计算机学院 · 院系管理员 | 活动审核 |
 
-> 以上均为虚构演示身份，凭据就是登录页的角色卡片：**点击即登录，无需真实密码**。演示数据里的其他同学同样为程序生成的虚构数据。
+> 以上均为虚构演示身份。密码统一为 `Campus@2026`，**仅用于演示**。登录页的身份卡片一键登录调用后端演示端点 `POST /api/auth/login { role }`，无需输入密码；后端同时支持账号密码登录 `{ account, password, role? }`（bcryptjs 真实校验；前端 H5 登录页目前保留角色卡片入口，账号密码可通过 API 客户端 / curl 验证）。演示数据里的其他同学与辅助组织者使用随机密码散列，不能用统一演示密码登录；本项目无真实注册与找回密码流程。
 
 ### 种子数据里有什么
+
+以下种子在前端本地回退模式初始化生成；API 模式下由后端首次空库启动时从同一套 `src/data/seed.js` 播种到 SQLite。
 
 - **14 个活动**覆盖 7 大分类与全部 6 种状态（`published` 9 个，其余 `pending_review` / `approved` / `rejected` / `draft` / `offline` 各 1 个），共 544 条确定性生成的报名记录。
 - **林知夏**初始有 4 条报名：AI 前沿讲座（已通过）、「冬日回声」民谣音乐会（已签到）、周末微光支教（待审核）、校园定向越野（已取消）；初始收藏 3 个：冬日光影摄影展、星火杯歌手大赛决赛、青禾读书会。一进大厅就能看到报名中、名额紧张、名额已满、报名已截止、已结束等不同状态。
@@ -311,8 +379,8 @@ Node.js 直接执行 `scripts/store.selftest.mjs`，mock `uni` 本地存储，�
 
 ### 切换角色与重置数据
 
-- 🔄 **切换角色**：进入「我的」→ 页面底部「设置与关于」→「退出 / 切换演示账号」→ 确认后回到登录页，重新选择学生、组织者或院系管理员。退出 / 切换只清除登录态，**不会清除**本机的活动、报名与收藏数据。
-- ♻️ **重置演示数据**：进入「我的」→「重置演示数据」→ 确认。将清空本机上的全部改动（新增活动、报名记录、收藏、登录状态等），按当前时间重新生成种子数据并退出到登录页；此操作不可撤销。
+- 🔄 **切换角色**：进入「我的」→ 页面底部「设置与关于」→「退出 / 切换演示账号」→ 确认后回到登录页，重新选择学生、组织者或院系管理员。退出 / 切换只清除登录态与本地 JWT（`shiguang-campus-token`）；API 模式下活动、报名、收藏保存在后端 SQLite，本地回退模式保存在本机 storage，退出**不会清除**业务数据。
+- ♻️ **重置演示数据**：进入「我的」→「重置演示数据」→ 确认。API 模式调用后端 `POST /api/demo/reset`，清空服务端活动、报名、收藏并重灌种子（保留用户账号），同时清除本地登录态；本地回退模式清空本机改动并按当前时间重新生成种子。两种模式都会退出到登录页，此操作不可撤销。
 - 💡 演示前建议先重置一次数据，确保名额、时间与待审核列表处于初始状态。
 
 ## 🎨 设计系统
@@ -329,16 +397,20 @@ Node.js 直接执行 `scripts/store.selftest.mjs`，mock `uni` 本地存储，�
 | 验证项 | 方式 | 结果 |
 | --- | --- | :---: |
 | Store 业务逻辑 | `npm run test:store`：Node.js 直接运行，63 项断言 | ✅ 63/63 通过 |
-| H5 生产构建 | `npm run build:h5` → `dist/build/h5`（44 个文件，833,985 字节） | ✅ 通过 |
-| 微信小程序生产构建 | `npm run build:mp-weixin` → `dist/build/mp-weixin`（87 个文件，659,721 字节）；仅验证编译产物 | ✅ 通过 |
-| H5 端到端回归 | Playwright-core 驱动无头 Edge 对最终 H5 构建执行 47 个检查点（A 登录 2 + B 学生 14 + C 组织者 19 + D 管理员闭环 8 + E 质量 4） | ✅ 47/47 通过，0 console 错误 / 页面错误 / 请求失败 |
+| 后端 API 自动化 | `npm run test:server` / `cd server && npm test`：node:test + 真实 HTTP + 临时 SQLite 文件，28 个用例 | ✅ 28/28 通过 |
+| H5 生产构建 | `npm run build:h5` → `dist/build/h5` | ✅ 通过 |
+| 微信小程序生产构建 | `npm run build:mp-weixin` → `dist/build/mp-weixin`；仅验证编译产物 | ✅ 通过 |
+| H5 端到端回归（既有本地模式） | Playwright-core 驱动无头 Edge 对 H5 构建执行 47 个检查点（A 登录 2 + B 学生 14 + C 组织者 19 + D 管理员闭环 8 + E 质量 4） | ✅ 47/47 通过，0 console 错误 / 页面错误 / 请求失败 |
+| API 模式浏览器验证 | 真实浏览器打开最新 H5 构建（4178）：自动 `GET /api/health` → `GET /api/bootstrap`；学生演示登录 `POST /api/auth/login` 返回 200 并进入大厅、token 写入 `shiguang-campus-token`；UI 报名 / 审核 / 驳回写回 SQLite，无后端时回退本地 | ✅ 通过，见联调报告 |
+| 后端接入联调 QA | [后端联调 QA 报告](docs/BACKEND_QA_REPORT.md)：真实后端 + H5 构建产物（4178），Edge 159 headless 390×844，覆盖自动探测与登录、学生 UI 报名、组织者审核、管理员驳回、脱离后端回退 | ✅ 9/9 检查点 PASS，0 FAIL（报告结论） |
 | 全流程演示路线 | 按上方 5 分钟路线在 H5 或微信小程序端手工复现 | 🧪 可复现 |
 
-> 说明：项目为本地持久化前端演示，非真实后端 / 生产系统。自动化回归脚本与详细 QA 报告位于开发工作区 `.qa`，不随仓库提交，也不作为运行依赖；仓库内已归档摘要与验收结果，见 [测试报告](docs/TEST_REPORT.md) 与 [QA 验收报告](docs/QA_REPORT.md)。
+> 说明：项目默认使用 Express + SQLite 后端，后端不可达时自动回退本地持久化演示，仍非生产系统。后端自动化（28/28）与既有前端自动化分开统计，不把两套用例数相加冒充同一套测试。自动化回归脚本与详细 QA 报告位于开发工作区 `.qa`，不随仓库提交，也不作为运行依赖；仓库内已归档摘要与验收结果见 [测试报告](docs/TEST_REPORT.md)、[QA 验收报告](docs/QA_REPORT.md)，后端联调 QA 见 [后端联调 QA 报告](docs/BACKEND_QA_REPORT.md)（9/9 检查点 PASS，0 FAIL）。
 
 - **逻辑层**：自检脚本直接 import `src/store/app.js`、`src/data/seed.js` 与工具函数，mock `uni` 存储，不依赖浏览器环境；同时断言种子数值（如 14 个活动、歌手决赛 78/80、读书会已满、挑战杯已截止未开始等），防止规则回归。
 - **构建层**：H5 与微信小程序两套产物均由 uni-app 官方 CLI 构建；H5 产物为相对路径 + hash 路由，小程序产物使用 `touristappid` 供开发者工具导入。微信小程序端仅完成生产构建验证，未在微信开发者工具或真机中运行。
 - **界面层**：使用 Playwright-core 驱动无头 Edge 做真实渲染与交互回归，最终 47/47 检查点全部通过，`console.error`、`pageerror`、`requestfailed` 均为 0。覆盖登录与退出切换角色、学生大厅搜索 / 分类 / 收藏 / 详情 / 报名 / 我的、组织者工作台 / 报名审核 / 编辑发布 / 签到 / 统计、管理员审核通过 / 驳回与组织者上架、空结果 / 满额拦截 / 已结束活动 / 不存在活动等边界页面，以及 390×844 移动与 1440×900 桌面视口无横向溢出。最终 14 张截图由该流程基于最终 H5 构建生成，全部存放于 `docs/screenshots/` 且互不重复。
+- **全栈联调层**：后端 `npm test` 以真实 HTTP、独立临时 SQLite 文件与 bcrypt/JWT 跑通 28 项；真实浏览器已在 4178 验证最新 H5 构建的启动探测 health/bootstrap、学生演示登录 200 并进入大厅、token 持久化、学生 UI 报名 / 组织者审核 / 管理员驳回写回 SQLite、无后端时本地回退，且无 console.error / pageerror。[后端联调 QA 报告](docs/BACKEND_QA_REPORT.md) 最终结论为 **9/9 检查点 PASS、0 FAIL**。
 
 ## 🧭 已知边界与后续规划
 
@@ -346,16 +418,17 @@ Node.js 直接执行 `scripts/store.selftest.mjs`，mock `uni` 本地存储，�
 
 | 方面 | 当前边界 |
 | --- | --- |
-| 数据与账号 | 纯前端本机持久化，数据仅保存在当前浏览器 / 小程序设备中，**不跨设备、不跨浏览器、不多用户实时同步**；无真实注册与鉴权，演示角色点击即登录，清除站点数据或重置演示数据会回到种子状态 |
-| 时间相关种子 | 活动时间以种子生成当天为基准动态推算；本地数据放久或跨多日后，报名中 / 已截止 / 已结束等状态会自然变化，重置演示数据即可刷新 |
+| 数据与账号 | 默认由 Express + SQLite 真实后端落盘（JWT + bcryptjs + 三角色/归属 RBAC），同一后端下其他浏览器登录同一账号可访问其服务端数据；后端不可达时自动回退本机 uni storage，此时仅当前设备、不跨浏览器/多设备同步。无真实注册、找回密码、刷新令牌/吊销、登录限流或验证码；演示一键登录与统一演示密码仅演示用途，生产必须关闭/替换 |
+| 时间相关种子 | 活动时间以种子生成当天为基准动态推算；API 模式服务端首次空库导入种子并落盘，本地回退模式在本机生成种子。数据放久或跨多日后，报名中 / 已截止 / 已结束等状态会自然变化；“我的 → 重置演示数据”在 API 模式调用后端重置并重灌种子，回退模式重建本地种子即可刷新 |
 | 现场签到 | 采用 **6 位数字签到码模拟核验 + 名单人工核验**，不调用摄像头、不做二维码扫描，也不发送真实短信或微信订阅消息 |
 | 微信生态 | 小程序端使用 `touristappid` 测试号供开发者工具导入；**未接入**微信登录、微信支付、订阅消息、真实头像 / 活动照片上传与对象存储 |
 | 视觉素材 | 活动封面全部由 CSS 渐变、图案与 emoji 生成，不依赖外链图片与外部字体；暂不支持上传真实活动海报 |
-| 服务端 | 无真实后端服务、数据库、缓存与支付；接口鉴权、审计留痕、多端数据同步等尚未实现 |
+| 服务端 | 默认 **Express 4 + Node 内置 `node:sqlite`**（`server/data/campus.sqlite`，WAL / 外键 / 事务 / 审计日志），JWT + bcryptjs + cors；**未接入** Redis / 缓存 / 消息队列、文件上传、支付或真实短信/邮件；JWT 默认 secret **仅供开发**，生产必须改为足够长的随机密钥，并关闭演示端点/演示密码、配置 CORS 白名单 |
+| MySQL 8 | `server/sql/schema.mysql.sql` 提供核心 5 表 MySQL 8 DDL；本机 MySQL57 服务停止，**未对真实 MySQL 实例执行**；当前运行代码使用 SQLite 方言，未接 MySQL 驱动、未实现自动双写，迁移需替换数据访问层，详见 [server/README.md](server/README.md) 第 9 节 |
 
 ### 后续规划（Roadmap）
 
-- 🧱 **接入真实后端**：Node.js + Express 提供 REST API；MySQL 持久化用户、活动、报名与审核记录；Redis 用于缓存、会话与验证码；JWT + 角色权限校验；前端保持页面不变，将 store action 替换为接口调用。
+- 🧱 **生产级基础设施**：在现有 Express + SQLite 后端基础上，将 `schema.mysql.sql` 在可用 MySQL 8 实例实跑并迁移数据访问层；引入 Redis 缓存/会话/验证码与登录限流，补充生产密钥托管、HTTPS、日志脱敏、监控与备份；下线演示登录端点与统一演示密码，细化 RBAC。
 - 📱 **完善微信生态**：替换真实 AppID，接入微信登录与手机号绑定、订阅消息（审核结果、活动变更与签到提醒）、真实图片上传与对象存储。
 - 🎯 **现场体验升级**：接入真实扫码 / 二维码签到与现场大屏，通过 WebSocket 或 3 秒级轮询实时刷新签到人数与签到率。
 - 🚀 **多端兼容性**：在现有无头 Edge 自动化回归基础上，补充 Firefox / Safari、微信开发者工具与真机运行验证，并持续扩展真实设备覆盖。
@@ -367,9 +440,11 @@ Node.js 直接执行 `scripts/store.selftest.mjs`，mock `uni` 本地存储，�
 | 文档 | 内容 |
 | --- | --- |
 | [README.md](README.md) | 项目总览、核心规则、技术架构、运行与演示指南 |
-| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | 三角色操作步骤、演示路径、账号切换、重置数据与常见问题 |
-| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试范围、结果摘要、核心业务闭环与测试限制 |
-| [docs/QA_REPORT.md](docs/QA_REPORT.md) | 独立 QA 验收报告：端到端 47/47 检查点、截图校验与已知观察 |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | 三角色操作步骤、后端启动与双模式说明、演示路径、账号切换、重置数据与常见问题 |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试范围、结果摘要（前端 + 后端 28/28）、全栈模式/fallback 与测试限制 |
+| [docs/QA_REPORT.md](docs/QA_REPORT.md) | 前端独立 QA 验收报告：端到端 47/47 检查点、截图校验与已知观察 |
+| [server/README.md](server/README.md) | 后端启动、环境变量、完整 REST API 表、SQLite 数据模型与 MySQL 8 迁移说明 |
+| [docs/BACKEND_QA_REPORT.md](docs/BACKEND_QA_REPORT.md) | 后端联调 QA 报告：真实后端接入核心流程 9/9 检查点 PASS、0 FAIL；含 UI 写回 SQLite、离线回退证据与已知边界 |
 | [docs/FRONTEND_CONTRACT.md](docs/FRONTEND_CONTRACT.md) | 前端开发契约：数据 Schema、Pinia Store actions、共享组件、工具函数与设计令牌 |
 | [docs/screenshots/](docs/screenshots/) | 14 张真实 H5 界面截图（登录、个人中心与核心业务页面） |
 

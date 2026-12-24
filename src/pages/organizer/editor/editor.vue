@@ -562,7 +562,7 @@ async function handleSave(submit) {
   submitting.value = submit ? 'submit' : 'draft';
   try {
     const payload = buildPayload();
-    let res = store.saveActivity(payload, { submit: !!submit });
+    let res = await store.saveActivity(payload, { submit: !!submit });
     if (res && res.ok) {
       if (res.activity && res.activity.id) activityId.value = res.activity.id;
       uni.showToast({ title: res.message || (submit ? '已提交审核' : '草稿已保存'), icon: 'none', duration: 1600 });

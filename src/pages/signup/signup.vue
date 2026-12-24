@@ -746,7 +746,7 @@ function handleSubmit() {
   }
   submitting.value = true;
   if (submitTimer) clearTimeout(submitTimer);
-  submitTimer = setTimeout(() => {
+  submitTimer = setTimeout(async () => {
     submitTimer = null;
     if (!alive) return;
     let res = null;
@@ -759,7 +759,7 @@ function handleSubmit() {
         phone: String(form.phone || '').trim(),
         remark: String(form.remark || '').trim(),
       };
-      res = store.registerActivity(id.value, payload);
+      res = await store.registerActivity(id.value, payload);
     } catch (err) {
       res = { ok: false, message: '报名提交失败，请稍后重试' };
     }

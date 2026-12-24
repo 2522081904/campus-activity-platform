@@ -13,9 +13,18 @@ npm-install.log
 # secrets / local environment
 .env
 .env.*
+!.env.example
 .idea/
 .vscode/
 
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# backend (server/) dependencies, runtime data and local secrets
+server/node_modules/
+server/data/*
+!server/data/.gitkeep
+server/.env
+server/.env.*
+!server/.env.example

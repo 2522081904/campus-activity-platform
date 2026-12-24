@@ -12,6 +12,65 @@ import {
   isOccupyingStatus,
 } from '../utils/status.js';
 import { getRemaining as calcRemaining, computeStats, computeOverview } from '../utils/activityRules.js';
+import { api, getToken, setToken, clearToken, PROBE_TIMEOUT } from '../api/client.js';
+
+// ------------------------------------------------------------------ API 模式探测（模块级，避免被 Pinia 响应式包装）
+let apiProbePromise = null;
+let apiProbeReady = null;
+let apiProbePending = false;
+
+function isForcedLocal() {
+  try {
+    if (typeof globalThis !== 'undefined' && globalThis.__SHIGUANG_FORCE_LOCAL__ === true) return true;
+    if (typeof process !== 'undefined' && process.env && process.env.SHIGUANG_LOCAL_MODE === '1') return true;
+  } catch (err) {
+    // 环境探测失败时按正常流程处理
+  }
+  return false;
+}
+
+function apiFailMessage(err) {
+  return err && err.message ? String(err.message) : '操作失败';
+}
+
+/** 后端健康检查整个应用只发一次；失败保持本地模式，不抛异常。 */
+function probeBackendHealth() {
+  if (!apiProbePromise) {
+    apiProbePromise = Promise.resolve()
+      .then(() => api.get('/health', { timeout: PROBE_TIMEOUT }))
+      .then(() => true, () => false);
+  }
+  return apiProbePromise;
+}
+
+/** 首次 init 触发：健康检查通过后切到 api 模式并同步云端快照；不阻塞调用方。 */
+function startApiProbe(store) {
+  if (apiProbePending && apiProbeReady) return apiProbeReady;
+  apiProbePending = true;
+  apiProbeReady = probeBackendHealth()
+    .then(async (ok) => {
+      if (ok) {
+        store.dataMode = 'api';
+        try {
+          await store.syncFromServer();
+        } catch (err) {
+          // syncFromServer 已内部兜底
+        }
+        return true;
+      }
+      if (store.dataMode !== 'api') store.dataMode = 'local';
+      return false;
+    })
+    .catch(() => {
+      if (store.dataMode !== 'api') store.dataMode = 'local';
+      return false;
+    })
+    .then((ok) => {
+      apiProbePending = false;
+      return ok;
+    });
+  return apiProbeReady;
+}
 
 export const STORAGE_KEY = 'shiguang-campus-v1';
 export { DEMO_USERS, ROLE_HOME, ROLE_META };
@@ -129,6 +188,7 @@ export const useAppStore = defineStore('app', {
     favorites: [],
     seeded: false,
     resetAt: null,
+    dataMode: 'local',
   }),
 
   getters: {
@@ -177,34 +237,115 @@ export const useAppStore = defineStore('app', {
         this.currentUser = stored.currentUser && stored.currentUser.role ? stored.currentUser : null;
         this.seeded = true;
         this.resetAt = toISOPlus8(Date.now());
-        return;
+      } else {
+        const seed = initSeed(Date.now());
+        this.activities = seed.activities;
+        this.registrations = seed.registrations;
+        this.favorites = seed.favorites;
+        this.currentUser = null;
+        this.seeded = true;
+        this.resetAt = toISOPlus8(Date.now());
+        this._persistState();
       }
-      const seed = initSeed(Date.now());
-      this.activities = seed.activities;
-      this.registrations = seed.registrations;
-      this.favorites = seed.favorites;
-      this.currentUser = null;
-      this.seeded = true;
-      this.resetAt = toISOPlus8(Date.now());
-      this._persistState();
+      if (isForcedLocal()) return;
+      startApiProbe(this);
+    },
+    /** 从后端 /bootstrap 拉取当前身份可见的快照并覆盖本地缓存；网络失败返回 false 且不改动本地状态。 */
+    async syncFromServer() {
+      const fetchBootstrap = () => api.get('/bootstrap');
+      try {
+        let res;
+        try {
+          res = await fetchBootstrap();
+        } catch (err) {
+          if (err && (err.status === 401 || err.status === 403) && getToken()) {
+            clearToken();
+            this.currentUser = null;
+            res = await fetchBootstrap();
+          } else {
+            throw err;
+          }
+        }
+        const data = res && typeof res === 'object' ? res : {};
+        this.activities = Array.isArray(data.activities) ? data.activities : [];
+        this.registrations = Array.isArray(data.registrations) ? data.registrations : [];
+        this.favorites = Array.isArray(data.favorites) ? data.favorites : [];
+        this.currentUser = data.currentUser || null;
+        this.seeded = true;
+        this.resetAt = data.serverTime || toISOPlus8(Date.now());
+        this._persistState();
+        return true;
+      } catch (err) {
+        return false;
+      }
     },
     /** 演示登录：role 为 'student' | 'organizer' | 'admin' */
     loginAs(role) {
       this._ensureInit();
+      if (apiProbePending && apiProbeReady) {
+        // 探测尚未完成：等它决定模式（并同步完快照）后再走对应分支
+        return apiProbeReady.then(() => this.loginAs(role));
+      }
       const base = DEMO_USERS[role];
       if (!base) return { ok: false, message: '未知的演示角色' };
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const data = await api.post('/auth/login', { role });
+            if (data && data.token) setToken(data.token);
+            await this.syncFromServer();
+            const name = (this.currentUser && this.currentUser.name) || (data && data.user && data.user.name) || base.name;
+            return { ok: true, message: '欢迎回来，' + name, user: clone(this.currentUser), home: ROLE_HOME[role] };
+          } catch (err) {
+            if (err && err.isNetwork) {
+              // 后端不可达：回退本地演示模式并继续原本地登录逻辑
+              this.dataMode = 'local';
+              return this.loginAs(role);
+            }
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       this.currentUser = clone(base);
       this._persistState();
       return { ok: true, message: '欢迎回来，' + base.name, user: clone(this.currentUser), home: ROLE_HOME[role] };
     },
     logout() {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            await api.post('/auth/logout');
+          } catch (err) {
+            // 无状态 JWT：退出接口失败也忽略，前端继续清理登录态
+          }
+          clearToken();
+          this.currentUser = null;
+          this._persistState();
+          await this.syncFromServer();
+          return { ok: true, message: '已退出登录' };
+        })();
+      }
       this.currentUser = null;
       this._persistState();
       return { ok: true, message: '已退出登录' };
     },
     /** 还原种子数据并退出登录（回到登录页） */
     resetDemoData() {
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            await api.post('/demo/reset');
+            clearToken();
+            this.currentUser = null;
+            this._persistState();
+            await this.syncFromServer();
+            return { ok: true, message: '演示数据已重置' };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const now = Date.now();
       const seed = initSeed(now);
       this.activities = seed.activities;
@@ -228,6 +369,17 @@ export const useAppStore = defineStore('app', {
     },
     incrementViews(id) {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return api.get('/activities/' + id)
+          .then((data) => {
+            if (!data || typeof data !== 'object') return undefined;
+            const views = Number(data.views) || 0;
+            this.activities = this.activities.map((a) => (a.id === id ? { ...a, views } : a));
+            this._persistState();
+            return views;
+          })
+          .catch(() => undefined);
+      }
       const act = this.activities.find((a) => a.id === id);
       if (!act) return false;
       const views = (Number(act.views) || 0) + 1;
@@ -282,6 +434,20 @@ export const useAppStore = defineStore('app', {
     /** 学生收藏 / 取消收藏；返回 boolean：当前是否已收藏 */
     toggleFavorite(activityId) {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        const current = this.currentUser;
+        if (!current || current.role !== 'student') return false;
+        return api.post('/activities/' + activityId + '/favorite')
+          .then((data) => {
+            const favorited = !!(data && data.favorited);
+            const exists = this.favorites.includes(activityId);
+            if (favorited && !exists) this.favorites = [...this.favorites, activityId];
+            else if (!favorited && exists) this.favorites = this.favorites.filter((fid) => fid !== activityId);
+            this._persistState();
+            return favorited;
+          })
+          .catch(() => false);
+      }
       const u = this.currentUser;
       if (!u || u.role !== 'student') return false;
       if (!this.activities.some((a) => a.id === activityId)) return false;
@@ -300,6 +466,22 @@ export const useAppStore = defineStore('app', {
      */
     registerActivity(activityId, form = {}) {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const payload = form && typeof form === 'object' ? form : {};
+            const data = await api.post('/activities/' + activityId + '/register', payload);
+            await this.syncFromServer();
+            return {
+              ok: true,
+              message: data && data.status === 'pending' ? '报名已提交，请等待组织者审核' : '报名成功',
+              registration: data,
+            };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const fail = (message) => ({ ok: false, message });
       const u = this.currentUser;
       if (!u) return fail('请先登录后再报名');
@@ -365,6 +547,17 @@ export const useAppStore = defineStore('app', {
     /** 学生取消自己的报名（报名截止前且未签到；待审核 / 已通过均可取消，名额立即释放） */
     cancelRegistration(regId) {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const data = await api.post('/registrations/' + regId + '/cancel');
+            await this.syncFromServer();
+            return { ok: true, message: '已取消报名，名额已释放', registration: data };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const fail = (message) => ({ ok: false, message });
       const u = this.currentUser;
       if (!u) return fail('请先登录');
@@ -402,6 +595,24 @@ export const useAppStore = defineStore('app', {
      */
     saveActivity(payload, options = {}) {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const p = payload && typeof payload === 'object' ? payload : {};
+            const submit = !!(options && options.submit);
+            const body = { ...p, submit };
+            const data = await (p.id ? api.put('/activities/' + p.id, body) : api.post('/activities', body));
+            await this.syncFromServer();
+            return {
+              ok: true,
+              message: submit ? '已提交审核，请耐心等待管理员审核' : '草稿已保存',
+              activity: data,
+            };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const fail = (message, extra = {}) => ({ ok: false, message, ...extra });
       const u = this.currentUser;
       if (!u || (u.role !== 'organizer' && u.role !== 'admin')) return fail('仅活动组织者或管理员可以保存活动');
@@ -481,6 +692,17 @@ export const useAppStore = defineStore('app', {
     /** 提交审核：draft / rejected -> pending_review */
     submitActivity(id) {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const data = await api.post('/activities/' + id + '/submit');
+            await this.syncFromServer();
+            return { ok: true, message: '已提交审核，请耐心等待管理员审核', activity: data };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const fail = (message, extra = {}) => ({ ok: false, message, ...extra });
       const u = this.currentUser;
       if (!u || (u.role !== 'organizer' && u.role !== 'admin')) return fail('仅活动组织者或管理员可以提交活动');
@@ -506,6 +728,21 @@ export const useAppStore = defineStore('app', {
     /** 管理员审核活动：pending_review -> approved / rejected（reject 必须填写原因） */
     reviewActivity(id, decision, reason = '') {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const data = await api.post('/activities/' + id + '/review', { decision, reason });
+            await this.syncFromServer();
+            return {
+              ok: true,
+              message: decision === 'approve' ? '已通过审核，等待组织者上架发布' : '已驳回该活动',
+              activity: data,
+            };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const fail = (message) => ({ ok: false, message });
       const u = this.currentUser;
       if (!u || u.role !== 'admin') return fail('仅管理员可以审核活动');
@@ -534,6 +771,17 @@ export const useAppStore = defineStore('app', {
     /** 组织者发布活动：仅 approved -> published（管理员也可操作） */
     publishActivity(id) {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const data = await api.post('/activities/' + id + '/publish');
+            await this.syncFromServer();
+            return { ok: true, message: '活动已发布，学生现在可以报名啦', activity: data };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const fail = (message) => ({ ok: false, message });
       const u = this.currentUser;
       if (!u || (u.role !== 'organizer' && u.role !== 'admin')) return fail('仅活动组织者或管理员可以发布活动');
@@ -557,6 +805,25 @@ export const useAppStore = defineStore('app', {
     /** 下架活动：仅 published -> offline；已报名学生不受影响但请及时通知 */
     offlineActivity(id) {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const data = await api.post('/activities/' + id + '/offline');
+            await this.syncFromServer();
+            const warning = (data && data.warning) || '';
+            const activity = (data && data.activity) || data;
+            return {
+              ok: true,
+              message: warning || '活动已下架',
+              activity,
+              warning,
+              validCount: Number((data && data.validCount) || 0),
+            };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const fail = (message) => ({ ok: false, message });
       const u = this.currentUser;
       if (!u || (u.role !== 'organizer' && u.role !== 'admin')) return fail('仅活动组织者或管理员可以下线活动');
@@ -582,6 +849,25 @@ export const useAppStore = defineStore('app', {
      */
     deleteActivity(id) {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const data = (await api.del('/activities/' + id)) || {};
+            await this.syncFromServer();
+            const warning = data.warning || '';
+            return {
+              ok: true,
+              message: warning || '活动已删除',
+              warning,
+              validCount: Number(data.validCount || 0),
+              removedRegistrations: Number(data.removedRegistrations || 0),
+              deleted: true,
+            };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const fail = (message) => ({ ok: false, message });
       const u = this.currentUser;
       if (!u || (u.role !== 'organizer' && u.role !== 'admin')) return fail('仅活动组织者或管理员可以删除活动');
@@ -610,6 +896,20 @@ export const useAppStore = defineStore('app', {
      */
     reviewRegistration(regId, decision, reason = '') {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const data = await api.post('/registrations/' + regId + '/review', { decision, reason });
+            await this.syncFromServer();
+            const known = this.registrations.find((r) => r.id === regId);
+            const name = (data && data.name) || (known && known.name) || '';
+            const message = decision === 'approve' ? '已通过 ' + name + ' 的报名' : '已驳回 ' + name + ' 的报名';
+            return { ok: true, message, registration: data };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const fail = (message) => ({ ok: false, message });
       const u = this.currentUser;
       if (!u) return fail('请先登录');
@@ -642,6 +942,27 @@ export const useAppStore = defineStore('app', {
      */
     batchReviewRegistrations(ids, decision, reason = '') {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const data = (await api.post('/registrations/batch-review', { ids, decision, reason })) || {};
+            await this.syncFromServer();
+            const successCount = Number(data.successCount || 0);
+            const failed = Array.isArray(data.failed) ? data.failed : [];
+            const results = Array.isArray(data.results) ? data.results : [];
+            const ok = successCount > 0 && failed.length === 0;
+            return {
+              ok,
+              message: data.message || '操作完成',
+              successCount,
+              failed,
+              results,
+            };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err), successCount: 0, failed: [], results: [] };
+          }
+        })();
+      }
       const list = Array.isArray(ids) ? ids : [];
       if (list.length === 0) return { ok: false, message: '请选择要审核的报名', successCount: 0, failed: [], results: [] };
       if (decision !== 'approve' && decision !== 'reject') return { ok: false, message: '无效的审核决定', successCount: 0, failed: [], results: [] };
@@ -669,6 +990,18 @@ export const useAppStore = defineStore('app', {
      */
     checkInRegistration(regId, code) {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const body = (code !== undefined && code !== '') ? { code } : {};
+            const data = await api.post('/registrations/' + regId + '/checkin', body);
+            await this.syncFromServer();
+            return { ok: true, message: '签到成功', registration: data };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const fail = (message) => ({ ok: false, message });
       const u = this.currentUser;
       if (!u) return fail('请先登录');
@@ -693,6 +1026,17 @@ export const useAppStore = defineStore('app', {
     /** 撤销签到：checked_in -> approved（仅活动组织者或管理员） */
     cancelCheckIn(regId) {
       this._ensureInit();
+      if (this.dataMode === 'api') {
+        return (async () => {
+          try {
+            const data = await api.post('/registrations/' + regId + '/cancel-checkin');
+            await this.syncFromServer();
+            return { ok: true, message: '已撤销签到', registration: data };
+          } catch (err) {
+            return { ok: false, message: apiFailMessage(err) };
+          }
+        })();
+      }
       const fail = (message) => ({ ok: false, message });
       const u = this.currentUser;
       if (!u) return fail('请先登录');

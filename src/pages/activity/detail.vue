@@ -500,7 +500,7 @@ function promptLogin() {
     },
   });
 }
-function handleFavorite() {
+async function handleFavorite() {
   if (!activity.value) return;
   const u = store.currentUser;
   if (!u) {
@@ -512,7 +512,7 @@ function handleFavorite() {
     return;
   }
   const before = store.isFavorite(activity.value.id);
-  store.toggleFavorite(activity.value.id);
+  await store.toggleFavorite(activity.value.id);
   const after = store.isFavorite(activity.value.id);
   if (after === before) {
     uni.showToast({ title: '操作未生效，请稍后再试', icon: 'none' });

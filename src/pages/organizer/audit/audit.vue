@@ -446,11 +446,11 @@ function notifyReview(res, fallback) {
 }
 
 // ---------------------------------------------------------------- 审核操作
-function handleApprove(reg) {
+async function handleApprove(reg) {
   if (busyId.value) return;
   busyId.value = reg.id;
   try {
-    const res = store.reviewRegistration(reg.id, 'approve');
+    const res = await store.reviewRegistration(reg.id, 'approve');
     notifyReview(res, '已通过审核');
     selectedIds.value = selectedIds.value.filter((x) => x !== reg.id);
   } catch (err) {
@@ -473,7 +473,7 @@ async function handleBatchApprove() {
   if (batchBusy.value) return;
   batchBusy.value = 'approve';
   try {
-    const res = store.batchReviewRegistrations(regs.map((r) => r.id), 'approve');
+    const res = await store.batchReviewRegistrations(regs.map((r) => r.id), 'approve');
     notifyReview(res, '批量审核完成');
     selectedIds.value = [];
   } catch (err) {
@@ -534,8 +534,8 @@ async function confirmReject() {
   rejectBusy.value = true;
   try {
     const res = ids.length === 1
-      ? store.reviewRegistration(ids[0], 'reject', reason)
-      : store.batchReviewRegistrations(ids, 'reject', reason);
+      ? await store.reviewRegistration(ids[0], 'reject', reason)
+      : await store.batchReviewRegistrations(ids, 'reject', reason);
     notifyReview(res, '已驳回');
     selectedIds.value = selectedIds.value.filter((x) => !ids.includes(x));
     rejectIds.value = [];

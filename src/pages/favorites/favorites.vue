@@ -309,7 +309,7 @@ function onCardFavorite(id, favorited) {
     lastRemoved.value = null;
   }, 4500);
 }
-function undoRemove() {
+async function undoRemove() {
   const item = lastRemoved.value;
   clearUndo();
   lastRemoved.value = null;
@@ -319,7 +319,7 @@ function undoRemove() {
     return;
   }
   try {
-    if (!store.isFavorite(item.id)) store.toggleFavorite(item.id);
+    if (!store.isFavorite(item.id)) await store.toggleFavorite(item.id);
   } catch (err) {
     // 下方统一反馈
   }

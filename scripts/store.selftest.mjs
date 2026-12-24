@@ -3,6 +3,7 @@
  * 运行：node scripts/store.selftest.mjs
  */
 import assert from 'node:assert/strict';
+globalThis.__SHIGUANG_FORCE_LOCAL__=true;
 
 const storage = new Map();
 globalThis.uni = {

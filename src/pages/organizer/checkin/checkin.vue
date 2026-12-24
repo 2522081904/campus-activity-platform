@@ -536,7 +536,7 @@ function dismissSuccess() {
   errorTip.value = '';
 }
 
-function verifyCode() {
+async function verifyCode() {
   if (verifying.value) return;
   if (!selectedActivity.value) { setError('请先选择要核验的活动'); return; }
   const code = String(codeInput.value || '').trim();
@@ -577,7 +577,7 @@ function verifyCode() {
   verifying.value = true;
   let res = null;
   try {
-    res = store.checkInRegistration(match.id, code);
+    res = await store.checkInRegistration(match.id, code);
   } catch (err) {
     res = { ok: false, message: '核验失败，请稍后重试' };
   }
@@ -641,12 +641,12 @@ function manualCheckIn(reg) {
     confirmText: '确认签到',
     cancelText: '再想想',
     confirmColor: '#0FA99A',
-    success: (modalRes) => {
+    success: async (modalRes) => {
       if (!modalRes.confirm || submittingId.value) return;
       submittingId.value = reg.id;
       let res = null;
       try {
-        res = store.checkInRegistration(reg.id, code);
+        res = await store.checkInRegistration(reg.id, code);
       } catch (err) {
         res = { ok: false, message: '核销失败，请稍后重试' };
       }
@@ -669,12 +669,12 @@ function confirmCancelCheckIn(reg) {
     confirmText: '撤销签到',
     cancelText: '再想想',
     confirmColor: '#E11D48',
-    success: (modalRes) => {
+    success: async (modalRes) => {
       if (!modalRes.confirm || submittingId.value) return;
       submittingId.value = reg.id;
       let res = null;
       try {
-        res = store.cancelCheckIn(reg.id);
+        res = await store.cancelCheckIn(reg.id);
       } catch (err) {
         res = { ok: false, message: '撤销失败，请稍后重试' };
       }

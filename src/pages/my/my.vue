@@ -438,7 +438,7 @@ async function handleCancel(item) {
     cancelText: '再想想',
   });
   if (!res.confirm) return;
-  const result = store.cancelRegistration(item.reg.id);
+  const result = await store.cancelRegistration(item.reg.id);
   uni.showToast({ title: (result && result.message) || '操作完成', icon: 'none' });
 }
 
@@ -511,7 +511,7 @@ async function handleLogout() {
     cancelText: '取消',
   });
   if (!res.confirm) return;
-  store.logout();
+  await store.logout();
   uni.reLaunch({ url: '/pages/login/login' });
 }
 
@@ -524,7 +524,7 @@ async function handleReset() {
     cancelText: '取消',
   });
   if (!res.confirm) return;
-  store.resetDemoData();
+  await store.resetDemoData();
   uni.showToast({ title: '演示数据已重置', icon: 'none' });
   uni.reLaunch({ url: '/pages/login/login' });
 }

@@ -135,7 +135,7 @@ function handleOpen() {
   }
 }
 
-function handleFavorite() {
+async function handleFavorite() {
   const u = store.currentUser;
   if (!u) {
     uni.showToast({ title: '登录后即可收藏心仪活动', icon: 'none' });
@@ -145,7 +145,7 @@ function handleFavorite() {
     uni.showToast({ title: '仅学生账号可以收藏活动', icon: 'none' });
     return;
   }
-  const now = store.toggleFavorite(props.activity.id);
+  const now = await store.toggleFavorite(props.activity.id);
   emit('favorite', props.activity.id, now);
   uni.showToast({ title: now ? '已收藏，可在「我的收藏」查看' : '已取消收藏', icon: 'none' });
 }

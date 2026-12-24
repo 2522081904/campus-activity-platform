@@ -599,12 +599,12 @@ function confirmApprove(act) {
     confirmText: '确认通过',
     cancelText: '再看看',
     confirmColor: '#2F6BFF',
-    success: (modalRes) => {
+    success: async (modalRes) => {
       if (!modalRes.confirm || reviewingId.value) return;
       reviewingId.value = act.id;
       let res = null;
       try {
-        res = store.reviewActivity(act.id, 'approve');
+        res = await store.reviewActivity(act.id, 'approve');
       } catch (err) {
         res = { ok: false, message: '操作失败，请稍后重试' };
       }
@@ -672,18 +672,18 @@ function submitReject() {
     confirmText: '确认驳回',
     cancelText: '再检查一下',
     confirmColor: '#E11D48',
-    success: (modalRes) => {
+    success: async (modalRes) => {
       if (!modalRes.confirm) return;
-      doReject(act, reason);
+      await doReject(act, reason);
     },
   });
 }
-function doReject(act, reason) {
+async function doReject(act, reason) {
   if (rejecting.value) return;
   rejecting.value = true;
   let res = null;
   try {
-    res = store.reviewActivity(act.id, 'reject', reason);
+    res = await store.reviewActivity(act.id, 'reject', reason);
   } catch (err) {
     res = { ok: false, message: '操作失败，请稍后重试' };
   }

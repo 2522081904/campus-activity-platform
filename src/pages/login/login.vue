@@ -203,10 +203,10 @@ const ticketState = computed(() => ticketInfo.value.stateLabel || '报名中');
 const ticketOccupied = computed(() => formatNumber(ticketInfo.value.occupied || 0));
 const ticketViews = computed(() => formatNumber((ticket.value && ticket.value.views) || 0));
 
-function enter(role) {
+async function enter(role) {
   if (entering.value) return;
   entering.value = role;
-  const res = store.loginAs(role);
+  const res = await store.loginAs(role);
   if (!res || !res.ok) {
     entering.value = '';
     uni.showToast({ title: (res && res.message) || '登录失败，请稍后再试', icon: 'none' });
@@ -221,10 +221,10 @@ function enter(role) {
   });
 }
 
-function enterGuest() {
+async function enterGuest() {
   if (entering.value) return;
   entering.value = 'guest';
-  if (store.currentUser) store.logout();
+  if (store.currentUser) await store.logout();
   uni.reLaunch({
     url: '/pages/hall/hall',
     fail: () => {
