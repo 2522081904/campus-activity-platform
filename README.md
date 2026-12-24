@@ -246,7 +246,7 @@ campus-activity-platform/
 │  ├─ USER_GUIDE.md            # 用户操作指南（含后端启动与双模式说明）
 │  ├─ TEST_REPORT.md           # 测试报告摘要（前端 + 后端）
 │  ├─ QA_REPORT.md             # 前端独立 QA 验收报告
-│  ├─ BACKEND_QA_REPORT.md     # 后端联调 QA 报告（9/9 检查点 PASS）
+│  ├─ BACKEND_QA_REPORT.md     # 后端联调 QA 报告（10/10 检查点 PASS）
 │  └─ screenshots/             # 14 张真实 H5 界面截图
 └─ dist/                       # 构建产物（由 npm run build:* 生成）
 ~~~
@@ -402,15 +402,15 @@ npm run test:server   # 等价于 npm --prefix server test；需先 cd server &&
 | 微信小程序生产构建 | `npm run build:mp-weixin` → `dist/build/mp-weixin`；仅验证编译产物 | ✅ 通过 |
 | H5 端到端回归（既有本地模式） | Playwright-core 驱动无头 Edge 对 H5 构建执行 47 个检查点（A 登录 2 + B 学生 14 + C 组织者 19 + D 管理员闭环 8 + E 质量 4） | ✅ 47/47 通过，0 console 错误 / 页面错误 / 请求失败 |
 | API 模式浏览器验证 | 真实浏览器打开最新 H5 构建（4178）：自动 `GET /api/health` → `GET /api/bootstrap`；学生演示登录 `POST /api/auth/login` 返回 200 并进入大厅、token 写入 `shiguang-campus-token`；UI 报名 / 审核 / 驳回写回 SQLite，无后端时回退本地 | ✅ 通过，见联调报告 |
-| 后端接入联调 QA | [后端联调 QA 报告](docs/BACKEND_QA_REPORT.md)：真实后端 + H5 构建产物（4178），Edge 159 headless 390×844，覆盖自动探测与登录、学生 UI 报名、组织者审核、管理员驳回、脱离后端回退 | ✅ 9/9 检查点 PASS，0 FAIL（报告结论） |
+| 后端接入联调 QA | [后端联调 QA 报告](docs/BACKEND_QA_REPORT.md)：真实后端 + H5 构建产物（4178），Edge 159 headless 390×844，覆盖自动探测与登录、学生 UI 报名、组织者审核、管理员驳回、脱离后端回退 | ✅ 10/10 检查点 PASS，0 FAIL（报告结论） |
 | 全流程演示路线 | 按上方 5 分钟路线在 H5 或微信小程序端手工复现 | 🧪 可复现 |
 
-> 说明：项目默认使用 Express + SQLite 后端，后端不可达时自动回退本地持久化演示，仍非生产系统。后端自动化（28/28）与既有前端自动化分开统计，不把两套用例数相加冒充同一套测试。自动化回归脚本与详细 QA 报告位于开发工作区 `.qa`，不随仓库提交，也不作为运行依赖；仓库内已归档摘要与验收结果见 [测试报告](docs/TEST_REPORT.md)、[QA 验收报告](docs/QA_REPORT.md)，后端联调 QA 见 [后端联调 QA 报告](docs/BACKEND_QA_REPORT.md)（9/9 检查点 PASS，0 FAIL）。
+> 说明：项目默认使用 Express + SQLite 后端，后端不可达时自动回退本地持久化演示，仍非生产系统。后端自动化（28/28）与既有前端自动化分开统计，不把两套用例数相加冒充同一套测试。自动化回归脚本与详细 QA 报告位于开发工作区 `.qa`，不随仓库提交，也不作为运行依赖；仓库内已归档摘要与验收结果见 [测试报告](docs/TEST_REPORT.md)、[QA 验收报告](docs/QA_REPORT.md)，后端联调 QA 见 [后端联调 QA 报告](docs/BACKEND_QA_REPORT.md)（10/10 检查点 PASS，0 FAIL）。
 
 - **逻辑层**：自检脚本直接 import `src/store/app.js`、`src/data/seed.js` 与工具函数，mock `uni` 存储，不依赖浏览器环境；同时断言种子数值（如 14 个活动、歌手决赛 78/80、读书会已满、挑战杯已截止未开始等），防止规则回归。
 - **构建层**：H5 与微信小程序两套产物均由 uni-app 官方 CLI 构建；H5 产物为相对路径 + hash 路由，小程序产物使用 `touristappid` 供开发者工具导入。微信小程序端仅完成生产构建验证，未在微信开发者工具或真机中运行。
 - **界面层**：使用 Playwright-core 驱动无头 Edge 做真实渲染与交互回归，最终 47/47 检查点全部通过，`console.error`、`pageerror`、`requestfailed` 均为 0。覆盖登录与退出切换角色、学生大厅搜索 / 分类 / 收藏 / 详情 / 报名 / 我的、组织者工作台 / 报名审核 / 编辑发布 / 签到 / 统计、管理员审核通过 / 驳回与组织者上架、空结果 / 满额拦截 / 已结束活动 / 不存在活动等边界页面，以及 390×844 移动与 1440×900 桌面视口无横向溢出。最终 14 张截图由该流程基于最终 H5 构建生成，全部存放于 `docs/screenshots/` 且互不重复。
-- **全栈联调层**：后端 `npm test` 以真实 HTTP、独立临时 SQLite 文件与 bcrypt/JWT 跑通 28 项；真实浏览器已在 4178 验证最新 H5 构建的启动探测 health/bootstrap、学生演示登录 200 并进入大厅、token 持久化、学生 UI 报名 / 组织者审核 / 管理员驳回写回 SQLite、无后端时本地回退，且无 console.error / pageerror。[后端联调 QA 报告](docs/BACKEND_QA_REPORT.md) 最终结论为 **9/9 检查点 PASS、0 FAIL**。
+- **全栈联调层**：后端 `npm test` 以真实 HTTP、独立临时 SQLite 文件与 bcrypt/JWT 跑通 28 项；真实浏览器已在 4178 验证最新 H5 构建的启动探测 health/bootstrap、学生演示登录 200 并进入大厅、token 持久化、学生 UI 报名 / 组织者审核 / 管理员驳回写回 SQLite、无后端时本地回退，且无 console.error / pageerror。[后端联调 QA 报告](docs/BACKEND_QA_REPORT.md) 最终结论为 **10/10 检查点 PASS、0 FAIL**。
 
 ## 🧭 已知边界与后续规划
 
@@ -444,7 +444,7 @@ npm run test:server   # 等价于 npm --prefix server test；需先 cd server &&
 | [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试范围、结果摘要（前端 + 后端 28/28）、全栈模式/fallback 与测试限制 |
 | [docs/QA_REPORT.md](docs/QA_REPORT.md) | 前端独立 QA 验收报告：端到端 47/47 检查点、截图校验与已知观察 |
 | [server/README.md](server/README.md) | 后端启动、环境变量、完整 REST API 表、SQLite 数据模型与 MySQL 8 迁移说明 |
-| [docs/BACKEND_QA_REPORT.md](docs/BACKEND_QA_REPORT.md) | 后端联调 QA 报告：真实后端接入核心流程 9/9 检查点 PASS、0 FAIL；含 UI 写回 SQLite、离线回退证据与已知边界 |
+| [docs/BACKEND_QA_REPORT.md](docs/BACKEND_QA_REPORT.md) | 后端联调 QA 报告：真实后端接入核心流程 10/10 检查点 PASS、0 FAIL；含 UI 写回 SQLite、离线回退证据与已知边界 |
 | [docs/FRONTEND_CONTRACT.md](docs/FRONTEND_CONTRACT.md) | 前端开发契约：数据 Schema、Pinia Store actions、共享组件、工具函数与设计令牌 |
 | [docs/screenshots/](docs/screenshots/) | 14 张真实 H5 界面截图（登录、个人中心与核心业务页面） |
 
