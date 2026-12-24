@@ -9,7 +9,8 @@
     {
       "path": "pages/hall/hall",
       "style": {
-        "navigationBarTitleText": "活动大厅｜拾光校园"
+        "navigationBarTitleText": "活动大厅｜拾光校园",
+        "enablePullDownRefresh": true
       }
     },
     {

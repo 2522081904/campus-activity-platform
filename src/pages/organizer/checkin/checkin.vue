@@ -689,7 +689,7 @@ function confirmCancelCheckIn(reg) {
   });
 }
 
-/** 默认选中已有已通过报名的活动；onLoad 传入的 id 优先（需属于当前组织者） */
+/** 默认选中已发布且已有已通过报名的活动（其次为有已通过报名、有任意报名、列表首项）；onLoad 传入的 id 优先 */
 function pickDefault() {
   if (!ready.value) return;
   const list = activities.value;
@@ -698,12 +698,17 @@ function pickDefault() {
   let target = '';
   if (preferId && list.some((a) => a.id === preferId)) target = preferId;
   if (!target) {
-    const withApproved = list.find((a) => store.statsForActivity(a.id).approved > 0);
-    if (withApproved) {
-      target = withApproved.id;
+    const publishedWithApproved = list.find((a) => a.status === 'published' && store.statsForActivity(a.id).approved > 0);
+    if (publishedWithApproved) {
+      target = publishedWithApproved.id;
     } else {
-      const withAny = list.find((a) => store.registrationsForActivity(a.id).length > 0);
-      target = (withAny || list[0]).id;
+      const withApproved = list.find((a) => store.statsForActivity(a.id).approved > 0);
+      if (withApproved) {
+        target = withApproved.id;
+      } else {
+        const withAny = list.find((a) => store.registrationsForActivity(a.id).length > 0);
+        target = (withAny || list[0]).id;
+      }
     }
   }
   preferId = '';

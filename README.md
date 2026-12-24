@@ -41,7 +41,7 @@
 
 ## 🌐 在线体验与界面预览
 
-> **在线体验**：公开在线演示地址待部署后公布。现在克隆仓库后按下方 [快速开始](#-快速开始) 即可在本地完整体验；H5 启动后打开终端输出的本地地址即可。
+> **在线体验**：[https://2522081904.github.io/campus-activity-platform/](https://2522081904.github.io/campus-activity-platform/)（由 GitHub Actions 自动构建并部署到 GitHub Pages；首次推送后需等待 Actions 部署完成，若暂时 404 请稍候刷新。）
 
 <!-- 在线演示地址：如部署 GitHub Pages 或其他在线地址，请在此处补充真实链接 -->
 
@@ -331,12 +331,12 @@ Node.js 直接执行 `scripts/store.selftest.mjs`，mock `uni` 本地存储，�
 | Store 业务逻辑 | `npm run test:store`：Node.js 直接运行，63 项断言 | ✅ 通过 |
 | H5 生产构建 | `npm run build:h5` → `dist/build/h5` | ✅ 通过 |
 | 微信小程序生产构建 | `npm run build:mp-weixin` → `dist/build/mp-weixin`，可导入微信开发者工具运行 | ✅ 通过 |
-| H5 浏览器自动化基础验证 | 无头 Edge（CDP）加载构建产物，验证登录页、三角色登录、角色切换、个人中心渲染与关键文案，并生成截图 | ✅ 通过 |
+| H5 端到端自动化回归 | playwright-core 驱动无头 Edge 对最终 H5 构建执行 47 项检查（A登录2 + B学生14 + C组织者19 + D管理员闭环8 + E质量4）：**47 / 47 通过**，console.error / pageerror / requestfailed 均为 **0** | ✅ 通过 |
 | 全流程演示路线 | 按上方 5 分钟路线在 H5 或微信小程序端手工复现 | 🧪 可复现 |
 
 - **逻辑层**：自检脚本直接 import `src/store/app.js`、`src/data/seed.js` 与工具函数，mock `uni` 存储，不依赖浏览器环境；同时断言种子数值（如 14 个活动、歌手决赛 78/80、读书会已满、挑战杯已截止未开始等），防止规则回归。
 - **构建层**：H5 与微信小程序两套产物均由 uni-app 官方 CLI 构建；H5 产物为相对路径 + hash 路由，小程序产物使用 `touristappid` 供开发者工具导入。
-- **界面层**：使用无头 Edge 对构建后的 H5 做真实渲染验证与截图；最新界面截图存放于 `docs/screenshots/`。多页面的完整自动化回归结果将在后续测试完成后持续补充。
+- 端到端回归结果与覆盖范围见 [docs/TEST_REPORT.md](docs/TEST_REPORT.md) 与 [docs/QA_REPORT.md](docs/QA_REPORT.md)。
 
 ## 🧭 已知边界与后续规划
 
@@ -367,6 +367,7 @@ Node.js 直接执行 `scripts/store.selftest.mjs`，mock `uni` 本地存储，�
 | [README.md](README.md) | 项目总览、核心规则、技术架构、运行与演示指南 |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | 三角色操作步骤、演示路径、账号切换、重置数据与常见问题 |
 | [docs/FRONTEND_CONTRACT.md](docs/FRONTEND_CONTRACT.md) | 前端开发契约：数据 Schema、Pinia Store actions、共享组件、工具函数与设计令牌 |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试与构建验证报告 |
 | [docs/screenshots/](docs/screenshots/) | H5 界面截图（登录、个人中心与核心业务页面） |
 
 ### 致谢

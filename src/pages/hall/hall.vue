@@ -388,8 +388,8 @@ const filtered = computed(() => {
   return publishedList.value.filter((a) => {
     if (cat && cat !== '全部' && a.category !== cat) return false;
     if (!kw) return true;
-    const haystack = [a.title, a.subtitle, a.location, a.organizer, a.tag, a.category]
-      .map((v) => String(v || ''))
+    const haystack = [a.title, a.subtitle, a.location, a.organizer, a.tag, a.category, a.description, a.highlights, a.targetAudience]
+      .map((v) => (Array.isArray(v) ? v.join(' ') : String(v || '')))
       .join(' ')
       .toLowerCase();
     return haystack.indexOf(kw) !== -1;

@@ -579,9 +579,26 @@ function goLoginNow() {
 
 function chooseDefault() {
   const acts = store.getOrganizerActivities();
+  const pendingByAct = new Map();
+  (store.registrations || []).forEach((r) => {
+    if (r.status !== 'pending') return;
+    const item = pendingByAct.get(r.activityId) || { count: 0, latest: 0 };
+    item.count += 1;
+    const t = new Date(r.createdAt).getTime();
+    if (Number.isFinite(t) && t > item.latest) item.latest = t;
+    pendingByAct.set(r.activityId, item);
+  });
+  const pendingActs = acts.filter((a) => {
+    const item = pendingByAct.get(a.id);
+    return item && item.count > 0;
+  }).sort((a, b) => {
+    const pa = pendingByAct.get(a.id);
+    const pb = pendingByAct.get(b.id);
+    return (pb.count - pa.count) || (pb.latest - pa.latest);
+  });
   const withRegs = new Set((store.registrations || []).map((r) => r.activityId));
-  const first = acts.find((a) => withRegs.has(a.id));
-  selectedId.value = first ? first.id : '';
+  const chosen = pendingActs[0] || acts.find((a) => withRegs.has(a.id)) || acts[0];
+  selectedId.value = chosen ? chosen.id : '';
 }
 
 function refresh() {

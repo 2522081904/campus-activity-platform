@@ -337,14 +337,14 @@
           <view class="quick-chips">
             <view
               v-for="(q, qi) in QUICK_REASONS"
-              :key="qi"
+              :key="q.label"
               class="quick-chip"
-              :class="{ 'is-picked': rejectReason === q }"
+              :class="{ 'is-picked': rejectReason === q.text }"
               hover-class="quick-chip--pressed"
-              @click="pickReason(q)"
+              @click="pickReason(q.text)"
             >
               <text class="quick-chip-index num">{{ qi + 1 }}</text>
-              <text class="quick-chip-text">{{ q }}</text>
+              <text class="quick-chip-text">{{ q.label }}</text>
             </view>
           </view>
         </view>
@@ -389,9 +389,9 @@ const rejectFocus = ref(false);
 const rejecting = ref(false);
 
 const QUICK_REASONS = [
-  '活动信息不完整，请补充后重新提交',
-  '场地或时间安排存在冲突，请调整后重新提交',
-  '活动内容不符合校园活动规范，请修改后重新提交',
+  { label: '信息不完整', text: '活动信息不完整，请补充活动介绍、亮点与参与须知后重新提交' },
+  { label: '场地时间冲突', text: '活动场地或时间安排存在冲突，请调整后重新提交' },
+  { label: '内容待规范', text: '活动内容不符合校园活动规范，请修改后重新提交' },
 ];
 const PROCESSED_STATUSES = ['approved', 'rejected', 'published', 'offline'];
 const DEFAULT_COVER = {
@@ -650,7 +650,6 @@ function onRejectInput(e) {
 function pickReason(q) {
   rejectReason.value = q;
   rejectError.value = '';
-  rejectFocused.value = true;
 }
 
 /** 驳回提交：必填校验 → uni.showModal 确认 → store.reviewActivity(id, 'reject', reason) */
@@ -1239,7 +1238,7 @@ onShow(() => {
   position: relative;
   width: 100%;
   max-width: 460px;
-  max-height: 88vh;
+  max-height: 92vh;
   overflow-y: auto;
   padding: 10px 20px calc(18px + env(safe-area-inset-bottom));
   border-radius: 28px 28px 0 0;
@@ -1312,18 +1311,18 @@ onShow(() => {
 }
 .modal-textarea-wrap.is-focus { background: #FFFFFF; border-color: #2F6BFF; box-shadow: 0 0 0 4px rgba(47, 107, 255, 0.1); }
 .modal-textarea-wrap.is-error { background: #FFF8F9; border-color: #FB7185; }
-.modal-textarea { display: block; width: 100%; height: 128px; padding: 11px 12px 26px; font-size: 13.5px; line-height: 1.7; color: var(--c-text); background: transparent; box-sizing: border-box; }
+.modal-textarea { display: block; width: 100%; height: 112px; padding: 11px 12px 26px; font-size: 13.5px; line-height: 1.7; color: var(--c-text); background: transparent; box-sizing: border-box; }
 .modal-counter { position: absolute; right: 12px; bottom: 8px; display: flex; align-items: baseline; gap: 1px; font-size: 9.5px; color: #A3ADBD; line-height: 1; }
 .modal-error { display: block; margin-top: 6px; font-size: 11.5px; font-weight: 600; color: #BE123C; line-height: 1.5; }
 
 .quick-panel { margin-top: 12px; }
 .quick-label { display: block; margin-bottom: 7px; font-size: 10.5px; color: var(--c-text-weak); line-height: 1.5; }
-.quick-chips { display: flex; flex-direction: column; gap: 6px; }
-.quick-chip { display: flex; align-items: flex-start; gap: 7px; padding: 8px 10px; border-radius: 12px; background: #F8FAFD; border: 1px solid #EAF0FA; transition: border-color 0.2s ease, background 0.2s ease, transform 0.18s ease; }
-.quick-chip.is-picked { background: #F1F6FF; border-color: #BFD4FF; }
-.quick-chip-index { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; border-radius: 6px; background: #EAF1FF; color: #1F4FD8; font-size: 9.5px; font-weight: 800; line-height: 16px; text-align: center; }
-.quick-chip-text { flex: 1; min-width: 0; font-size: 11.5px; line-height: 1.6; color: var(--c-text-sub); }
-.quick-chip--pressed { transform: scale(0.985); opacity: 0.88; }
+.quick-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.quick-chip { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px 0 7px; border-radius: 999px; background: #F8FAFD; border: 1px solid #EAF0FA; transition: border-color 0.2s ease, background 0.2s ease, transform 0.18s ease; }
+.quick-chip.is-picked { background: #F1F6FF; border-color: #9FBFFF; }
+.quick-chip-index { width: 15px; height: 15px; flex-shrink: 0; border-radius: 50%; background: #EAF1FF; color: #1F4FD8; font-size: 9px; font-weight: 800; line-height: 15px; text-align: center; }
+.quick-chip-text { font-size: 11px; font-weight: 600; line-height: 1; color: var(--c-text-sub); white-space: nowrap; }
+.quick-chip--pressed { transform: scale(0.96); opacity: 0.86; }
 
 .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
 .modal-btn {

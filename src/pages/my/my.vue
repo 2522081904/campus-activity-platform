@@ -486,7 +486,7 @@ const organizerEntries = computed(() => {
   const pending = overview.value.pendingCount || 0;
   return [
     { key: 'workbench', title: '组织者工作台', desc: '管理活动、查看状态并执行上架 / 下架', emoji: '📋', color: '#2F6BFF', soft: '#EAF1FF', url: '/pages/organizer/workbench/workbench', badge: '' },
-    { key: 'editor', title: '发布新活动', desc: '创建活动草稿，填写信息后提交审核', emoji: '✏️', color: '#7C5CFC', soft: '#F0ECFF', url: '/pages/organizer/editor/editor', badge: '新建', badgeBg: '#F0ECFF', badgeColor: '#5B3FD6' },
+    { key: 'editor', title: '发布活动', desc: '创建活动草稿，填写信息后提交审核', emoji: '✏️', color: '#7C5CFC', soft: '#F0ECFF', url: '/pages/organizer/editor/editor', badge: '新建', badgeBg: '#F0ECFF', badgeColor: '#5B3FD6' },
     { key: 'audit', title: '报名审核', desc: '审核学生报名申请，通过或驳回', emoji: '✅', color: '#0B9A8C', soft: '#E3F8F5', url: '/pages/organizer/audit/audit', badge: pending > 0 ? pending + ' 条待审核' : '', badgeBg: '#FFF1E5', badgeColor: '#C2410C' },
     { key: 'stats', title: '数据统计', desc: '查看报名进度、签到率与活动数据', emoji: '📊', color: '#0284C7', soft: '#E3F4FF', url: '/pages/organizer/stats/stats', badge: '' },
     { key: 'checkin', title: '现场签到', desc: '核对签到码，为学生办理入场与撤销', emoji: '📍', color: '#EA7317', soft: '#FFF1E5', url: '/pages/organizer/checkin/checkin', badge: '' },
